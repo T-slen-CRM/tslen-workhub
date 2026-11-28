@@ -56,3 +56,5 @@ docs/*
 !docs/archive/
 !docs/demo/
 !docs/ops/
+!docs/adr/
+!docs/agents/

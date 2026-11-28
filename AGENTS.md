@@ -203,3 +203,21 @@ rather than pulling in the real providers — see `chat.service.spec.ts` /
   empty DB, then delete the old file) only if you're deliberately
   re-squashing history, not as a substitute for writing a real
   incremental migration for a schema change.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on this repo, via the `gh` CLI. Issues are public: no production
+details, and security reports go through private security advisories. See
+`docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`,
+`ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See
+`docs/agents/domain.md`.

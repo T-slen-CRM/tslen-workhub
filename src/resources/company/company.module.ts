@@ -5,6 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Company } from './entities/company.entity';
 import { CompanySubscriber } from './subscribers/company.subscriber';
 import { CompanyRepository } from './company.repository';
+import { ErrorService } from '../../common/services/error/error.service';
+import { SlackService } from '../../common/services/slack/slack.service';
 
 @Module({
     imports: [
@@ -14,7 +16,9 @@ import { CompanyRepository } from './company.repository';
     providers: [
         CompanyService,
         CompanySubscriber,
-        CompanyRepository
+        CompanyRepository,
+        ErrorService,
+        SlackService
     ],
 })
 export class CompanyModule {}

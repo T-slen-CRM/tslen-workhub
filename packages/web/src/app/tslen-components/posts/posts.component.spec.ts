@@ -1,4 +1,4 @@
-import { ElementRef, QueryList } from '@angular/core';
+import { ElementRef, QueryList, SecurityContext } from '@angular/core';
 import { of } from 'rxjs';
 import { PostsComponent } from './posts.component';
 import { DataService } from '../../services/data.service';
@@ -6,11 +6,21 @@ import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer } from '@angular/platform-browser';
 
 describe('PostsComponent', () => {
-  function createComponent(): PostsComponent {
+  function makeSanitizer(): DomSanitizer {
+    // Mimic Angular's HTML sanitizer closely enough to assert stripping:
+    // drop <script> blocks and inline on* event-handler attributes.
+    return {
+      sanitize: (_ctx: SecurityContext, v: string | null) =>
+        (v ?? '')
+          .replace(/<script[\s\S]*?<\/script>/gi, '')
+          .replace(/\son\w+="[^"]*"/gi, ''),
+    } as unknown as DomSanitizer;
+  }
+
+  function createComponent(sanitizer: DomSanitizer = makeSanitizer()): PostsComponent {
     const dataServiceStub = { getObservableData: () => of([]) } as unknown as DataService;
     const dialogStub = {} as MatDialog;
-    const sanitizerStub = { bypassSecurityTrustHtml: (v: string) => v } as unknown as DomSanitizer;
-    return new PostsComponent(dataServiceStub, dialogStub, sanitizerStub);
+    return new PostsComponent(dataServiceStub, dialogStub, sanitizer);
   }
 
   function fakeContentEls(
@@ -82,6 +92,28 @@ describe('PostsComponent', () => {
 
       expect(component.isOverflowing(undefined)).toBe(false);
       expect(component.isExpanded(undefined)).toBe(false);
+    });
+  });
+
+  describe('safeHtml sanitization (stored-XSS guard)', () => {
+    it('routes post HTML through DomSanitizer.sanitize with SecurityContext.HTML (not bypassSecurityTrustHtml)', () => {
+      const sanitizer = makeSanitizer();
+      const sanitizeSpy = spyOn(sanitizer, 'sanitize').and.callThrough();
+      const component = createComponent(sanitizer);
+
+      component.safeHtml('<b>hi</b>');
+
+      expect(sanitizeSpy).toHaveBeenCalledWith(SecurityContext.HTML, '<b>hi</b>');
+    });
+
+    it('strips a script/onerror payload from post text', () => {
+      const component = createComponent();
+
+      const out = component.safeHtml('<img src=x onerror="steal()"><script>evil()</script>ok');
+
+      expect(out).not.toContain('<script');
+      expect(out).not.toContain('onerror=');
+      expect(out).toContain('ok');
     });
   });
 });

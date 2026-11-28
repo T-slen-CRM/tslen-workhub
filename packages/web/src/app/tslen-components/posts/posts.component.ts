@@ -6,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
   QueryList,
+  SecurityContext,
   signal,
   ViewChildren,
   WritableSignal,
@@ -18,7 +19,7 @@ import { Role } from '@tslen-workhub/shared';
 import { DeleteConfirmModalComponent } from '../../components/delete-confirm-modal/delete-confirm-modal.component';
 import { MatDialog } from '@angular/material/dialog';
 import { IPost } from '../../interfaces/post';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { DomSanitizer } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-posts',
@@ -136,8 +137,12 @@ export class PostsComponent implements OnInit, OnDestroy, AfterViewChecked {
       }),
     );
   }
-  safeHtml(postText: string): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(postText);
+  // Run post HTML through Angular's built-in sanitizer (strips <script>,
+  // event handlers, javascript: URLs, etc.) rather than bypassing it.
+  // Posts are editable by staff only, but a defaced/compromised post must
+  // not be able to execute script in every viewer's browser.
+  safeHtml(postText: string): string {
+    return this.sanitizer.sanitize(SecurityContext.HTML, postText) ?? '';
   }
   addLike(post: IPost) {
     const likesOwnerArray = post.likesOwners.split('|');

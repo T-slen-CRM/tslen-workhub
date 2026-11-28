@@ -11,12 +11,17 @@ import { InventoryService } from './inventory.service';
 import { Inventory } from './entities/inventory.entity';
 import { CreateInventoryDto } from './dto/create-inventory.dto';
 import { UpdateInventoryDto } from './dto/update-inventory.dto';
-import { UseGuards } from '@nestjs/common/decorators/core/use-guards.decorator';
-import { PermissionGuard } from '../../common/guards/permissioon/permission.guard';
-import { Permission } from '../../common/guards/permissioon/permission.enum';
-import { Permissions } from '../../common/guards/permissioon/permission.decorator';
+import { Roles } from '../../common/guards/roles/roles.decorator';
+import { Role } from '@tslen-workhub/shared';
 
-@UseGuards(PermissionGuard)
+// Inventory is a company asset registry managed by staff. The old
+// PermissionGuard (registered globally as an APP_GUARD in events-by-user.module
+// AND re-applied here via @UseGuards) defaults to ALLOW when a route carries no
+// @Permissions decorator, so these routes had no authorization at all (any
+// authenticated user could read/create/update any asset — IDOR). Flipping that
+// shared guard to fail-closed would 403 every undecorated route app-wide, so
+// gate this controller to staff via the global RolesGuard instead.
+@Roles(Role.Admin, Role.Manager)
 @Controller('inventory')
 export class InventoryController {
     constructor (private readonly inventoryService: InventoryService) {}
@@ -36,7 +41,6 @@ export class InventoryController {
       return this.inventoryService.getInventoryWithHistory(id);
 
   }
-  @Permissions(Permission.Id)
   @Patch(':id')
   update (@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateInventoryDto): Promise<Inventory> {
       return this.inventoryService.updateInventoryWithHistory(id, dto);

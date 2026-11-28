@@ -1,9 +1,12 @@
 import { TestBed } from '@automock/jest';
+import { Reflector } from '@nestjs/core';
 import { InventoryController } from '../../../../src/resources/inventory/inventory.controller';
 import { InventoryService } from '../../../../src/resources/inventory/inventory.service';
 import { Inventory } from '../../../../src/resources/inventory/entities/inventory.entity';
 import { CreateInventoryDto } from '../../../../src/resources/inventory/dto/create-inventory.dto';
 import { UpdateInventoryDto } from '../../../../src/resources/inventory/dto/update-inventory.dto';
+import { ROLES_KEY } from '../../../../src/common/guards/roles/roles.decorator';
+import { Role } from '@tslen-workhub/shared';
 
 const makeInventoryEntity = (p: Partial<Inventory> = {}): Inventory =>
     Object.assign(new Inventory(), {
@@ -61,6 +64,11 @@ describe('InventoryController (unit)', () => {
 
     it('should be defined', () => {
         expect(controller).toBeDefined();
+    });
+
+    it('is gated to staff (Admin/Manager) at the controller level — closes the default-allow IDOR', () => {
+        const roles = new Reflector().get<Role[]>(ROLES_KEY, InventoryController);
+        expect(roles).toEqual([Role.Admin, Role.Manager]);
     });
 
     it('create() call service.createInventory', async () => {

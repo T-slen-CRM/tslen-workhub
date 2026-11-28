@@ -1,11 +1,14 @@
-import { IsDefined } from 'class-validator';
+import { IsDefined, IsOptional } from 'class-validator';
 
 export class CreateLiveKitDto {
 
   @IsDefined()
       roomName: string;
 
-  @IsDefined()
-      participantName: string
+  // The token's identity is derived server-side from the authenticated user,
+  // not this field — so it is no longer required input. Kept optional for
+  // backward compatibility with clients that still send it (it is ignored).
+  @IsOptional()
+      participantName?: string;
 
 }

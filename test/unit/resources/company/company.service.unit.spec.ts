@@ -12,4 +12,10 @@ describe('CompanyService', () => {
     it('should be defined', () => {
         expect(service).toBeDefined();
     });
+
+    it('has an errorService wired (not null) so base error paths cannot throw on null', () => {
+        const wired = (service as unknown as { errorService: unknown }).errorService;
+        expect(wired).toBeDefined();
+        expect(wired).not.toBeNull();
+    });
 });

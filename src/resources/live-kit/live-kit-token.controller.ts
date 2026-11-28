@@ -2,6 +2,8 @@ import { Controller, Post, Body, OnModuleInit, Inject } from '@nestjs/common';
 import { ClientGrpc } from '@nestjs/microservices';
 import { lastValueFrom, Observable } from 'rxjs';
 import { CreateLiveKitDto } from './dto/create-live-kit.dto';
+import { User } from '../users/decorators/user.decorator';
+import { Users } from '../users/entities/users.entity';
 
 export interface LiveKitTokenMicroservice {
   LiveKitToken(data: { roomName: string; participantName: string }): Observable<{ token: string }>;
@@ -18,8 +20,14 @@ export class LiveKitTokenController implements OnModuleInit {
     }
 
   @Post('token')
-    async getToken (@Body() body: CreateLiveKitDto) {
-        const obs = this.livekitService.LiveKitToken(body);
+    async getToken (@User() user: Users, @Body() body: CreateLiveKitDto) {
+        // Identity is derived from the authenticated caller, never the body —
+        // otherwise any user can mint a token impersonating anyone (e.g. the
+        // CEO) for any room. Room-level authorization is a separate follow-up.
+        const obs = this.livekitService.LiveKitToken({
+            roomName: body.roomName,
+            participantName: user.email,
+        });
         const response = await lastValueFrom(obs);
         return { token: response.token };
     }

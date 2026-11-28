@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Entries are
 generated automatically by [git-cliff](https://git-cliff.org/) from
 Conventional Commit history whenever a `vX.Y.Z` release tag is pushed —
 see `cliff.toml` and `.github/workflows/release.yml`.
+## [0.7.0](https://github.com/T-slen-CRM/tslen-workhub/compare/v0.6.0...v0.7.0) - 2026-11-28
+
+### Breaking Changes
+
+- *(access)* Enforce tenant and ownership checks on leaking routes
+
 ## [0.6.0](https://github.com/T-slen-CRM/tslen-workhub/compare/v0.5.0...v0.6.0) - 2026-11-28
 
 ### Features

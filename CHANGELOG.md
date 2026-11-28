@@ -4,6 +4,32 @@ All notable changes to this project are documented here. Entries are
 generated automatically by [git-cliff](https://git-cliff.org/) from
 Conventional Commit history whenever a `vX.Y.Z` release tag is pushed —
 see `cliff.toml` and `.github/workflows/release.yml`.
+## [0.6.0](https://github.com/T-slen-CRM/tslen-workhub/compare/v0.5.0...v0.6.0) - 2026-11-28
+
+### Features
+
+- *(web)* Add API token management to user profile (#19)
+
+- *(storage)* Add Cloudflare R2 upload driver behind STORAGE_DRIVER
+
+- *(ops)* Load prod secrets from Bitwarden Secrets Manager
+
+
+### Bug Fixes
+
+- *(security)* Parameterize SQL-injection-prone query builder clauses
+
+- *(auth)* Rate-limit login to 5/min to blunt brute-forcing
+
+- *(users)* Harden create/update/signup authorization
+
+- *(authz)* Close IDOR/BFLA on posts, company, inventory, livekit
+
+
+### Other
+
+- *(ops)* Add Cloudflare Tunnel hardening guide (#20)
+
 ## [0.5.0](https://github.com/T-slen-CRM/tslen-workhub/compare/v0.4.0...v0.5.0) - 2026-09-21
 
 ### Features

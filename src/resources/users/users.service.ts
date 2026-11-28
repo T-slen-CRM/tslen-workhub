@@ -12,6 +12,7 @@ import { UploadAbstractService } from '../../common/services/upload/upload.abstr
 import { ErrorExceptionMethod, ErrorService } from '../../common/services/error/error.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { PolicyUser } from './utils/user-update-policy.util';
 
 @Injectable()
 export class UsersService extends BaseAbstractService<Users> implements BaseInterfaceService{
@@ -23,6 +24,21 @@ export class UsersService extends BaseAbstractService<Users> implements BaseInte
     ) {
         super(repository, errorService);
         this.currentRepository = repository;
+    }
+    /**
+     * Raw lookup of the fields the PATCH /users/:id permission policy needs,
+     * deliberately not company-scoped (the policy itself does the scoping)
+     * and read fresh from the DB rather than trusting the JWT's snapshot.
+     */
+    async findPolicyUserById (id: number): Promise<PolicyUser | null> {
+        if (!Number.isInteger(id)) {
+            return null;
+        }
+        const row = await this.currentRepository.findOneByCondition({
+            where: { id },
+            select: ['id', 'role', 'companyId', 'email'],
+        });
+        return row ?? null;
     }
     async hashValue (value: string): Promise<string> {
         const salt = bcrypt.genSaltSync();
@@ -102,6 +118,7 @@ export class UsersService extends BaseAbstractService<Users> implements BaseInte
         if (updateUserDto.password) {
             updateUserDto.password = await this.hashValue(updateUserDto.password);
         }
-        return this.currentRepository.updateOneWithRelations({ id, ...updateUserDto });
+        // id last: the URL id must win over any id smuggled into the body.
+        return this.currentRepository.updateOneWithRelations({ ...updateUserDto, id });
     }
 }

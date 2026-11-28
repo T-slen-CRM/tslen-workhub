@@ -1,6 +1,8 @@
 import {
+    BadRequestException,
     Body,
     Controller,
+    ForbiddenException,
     Get,
     MaxFileSizeValidator,
     Param,
@@ -9,6 +11,7 @@ import {
     Patch,
     Post,
     Query,
+    UnauthorizedException,
     UploadedFile,
     UseInterceptors
 } from '@nestjs/common';
@@ -25,14 +28,23 @@ import { Request } from 'express';
 import { FileExtensionValidatorPipe } from './pipes/file-extension-validator.pipe';
 import { SkipAuth } from '../auth/decorators/public.guard';
 import { generateAvatarFilename } from './utils/generate-avatar-filename';
+import { checkUserUpdatePolicy, PolicyUser } from './utils/user-update-policy.util';
+import { Role } from '@tslen-workhub/shared';
 
 @Controller('users')
 export class UsersController {
     constructor (private readonly usersService: UsersService) {}
 
     @Post()
-    create (@Body() createUserDto: CreateUserDto): Promise<Users> {
-        return this.usersService.create(createUserDto);
+    async create (@User() caller: Users, @Body() createUserDto: CreateUserDto): Promise<Users> {
+        const callerRow = await this.findCallerRow(caller);
+        if (!callerRow || !STAFF_ROLES.has(callerRow.role)) {
+            throw new ForbiddenException('not allowed to create users');
+        }
+        if (createUserDto.role === Role.Admin && callerRow.role !== Role.Admin) {
+            throw new ForbiddenException('only an admin can grant the admin role');
+        }
+        return this.usersService.create({ ...stripServerOwnedFields(createUserDto), companyId: callerRow.companyId });
     }
     @Get()
     findAll (@User() user: Users): Promise<Users[]> {
@@ -43,11 +55,13 @@ export class UsersController {
         return this.usersService.findOneById(id, user, dateRange);
     }
     @Patch(':id')
-    update (
+    async update (
+      @User() caller: Users,
       @Param('id', ParseIntPipe) id: number,
       @Body() updateUserDto: UpdateUserDto
     ): Promise<Users> {
-        return this.usersService.update(id, updateUserDto);
+        const update = await this.authorizeUpdate(caller, id, updateUserDto as Record<string, unknown>);
+        return this.usersService.update(id, update as UpdateUserDto);
     }
     @Get('/lookup')
     async getLookupList (@User() user: Users): Promise<Pick<Users, 'id' | 'firstName' | 'lastName' | 'avatar'>[]> {
@@ -76,14 +90,71 @@ export class UsersController {
                           new FileExtensionValidatorPipe()
                       ) file: Express.Multer.File,
                       @Param('userId', ParseIntPipe) userId: number): Promise<Users> {
-        this.usersService.validateUserIdByRole(userId, user);
+        await this.authorizeUpdate(user, userId, { avatar: '' });
         const avatarPath = await this.usersService.uploadFile(file);
-        const updateUserDto = { id: userId, avatar: avatarPath };
-        return this.usersService.update(userId, updateUserDto);
+        return this.usersService.update(userId, { avatar: avatarPath });
     }
     @SkipAuth()
     @Post('signup')
-    createFromSingUp (@Body() createUserDto: CreateUserDto): Promise<Users> {
-        return this.usersService.create(createUserDto);
+    async createFromSingUp (@Body() createUserDto: CreateUserDto): Promise<Users> {
+        // Signup is public: it may only create the founder of a company that
+        // was just created and has no users yet - never join an existing one.
+        if (createUserDto.companyId == null) {
+            throw new BadRequestException('companyId is required');
+        }
+        const existingMember = await this.usersService.findOneByCondition({ where: { companyId: createUserDto.companyId } });
+        if (existingMember) {
+            throw new ForbiddenException('this company already has users');
+        }
+        return this.usersService.create({
+            ...stripServerOwnedFields(createUserDto),
+            role: Role.Manager,
+            isActive: 1,
+        });
     }
+
+    /**
+     * Loads caller and target fresh from the DB (never trusting the JWT's
+     * snapshot) and applies the update policy. An unknown target gets the same
+     * 403 as a forbidden one, so ids in other companies can't be enumerated.
+     */
+    private async authorizeUpdate (caller: Users, id: number, update: Record<string, unknown>): Promise<Record<string, unknown>> {
+        const [callerRow, targetRow] = await Promise.all([
+            this.findCallerRow(caller),
+            this.usersService.findPolicyUserById(id),
+        ]);
+        if (!targetRow) {
+            throw new ForbiddenException('not allowed to edit this user');
+        }
+        const decision = checkUserUpdatePolicy(callerRow, targetRow, update);
+        if ('reason' in decision) {
+            throw new ForbiddenException(decision.reason);
+        }
+        return decision.update;
+    }
+
+    /** The caller's current DB row; 401 if the request carries no usable user. */
+    private async findCallerRow (caller: Users | undefined): Promise<PolicyUser> {
+        // Guard against an undefined id: findOne({ where: { id: undefined } })
+        // drops the condition and would match an arbitrary row.
+        if (!Number.isInteger(caller?.id)) {
+            throw new UnauthorizedException();
+        }
+        const callerRow = await this.usersService.findPolicyUserById(caller.id);
+        if (!callerRow) {
+            throw new UnauthorizedException();
+        }
+        return callerRow;
+    }
+}
+
+const STAFF_ROLES = new Set<Role>([Role.Admin, Role.Manager]);
+const SERVER_OWNED_FIELDS = ['id', 'tokenActivation', 'tokenReset', 'loginCount', 'lastLogin', 'createdAt'] as const;
+
+function stripServerOwnedFields (dto: CreateUserDto): CreateUserDto {
+    const copy = { ...dto } as Record<string, unknown>;
+    for (const field of SERVER_OWNED_FIELDS) {
+        delete copy[field];
+    }
+    return copy as unknown as CreateUserDto;
 }

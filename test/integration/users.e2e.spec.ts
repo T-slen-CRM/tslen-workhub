@@ -1,3 +1,5 @@
+import { Role } from '@tslen-workhub/shared';
+import { APP_GUARD } from '@nestjs/core';
 import { INestApplication } from '@nestjs/common/interfaces/nest-application.interface';
 import { Test } from '@nestjs/testing/test';
 import { UsersService } from '../../src/resources/users/users.service';
@@ -39,6 +41,9 @@ describe('UsersController (e2e)', () => {
                 providers: [
                     UsersService,
                     AuthService,
+                    // Register the fake guard globally, as AuthModule does for the
+                    // real one, so @User() is populated like in production.
+                    { provide: APP_GUARD, useValue: mockedAuthGuard },
                     {
                         provide: UsersRepository,
                         useValue: {
@@ -89,6 +94,11 @@ describe('UsersController (e2e)', () => {
                 update: jest.fn(() => mockedUsers[0]),
                 validateUserIdByRole: jest.fn(),
                 uploadFile: jest.fn(),
+                // Same-company admin for any id, so the permission policy allows
+                // these happy-path requests; the policy itself is unit-tested.
+                findPolicyUserById: jest.fn((id: number) => ({ id, role: Role.Admin, companyId: 1, email: `user${id}@example.com` })),
+                // Signup targets a company with no users yet.
+                findOneByCondition: jest.fn(() => null),
             })
             .compile();
 
@@ -97,7 +107,7 @@ describe('UsersController (e2e)', () => {
 
         const loginReq = await request(app.getHttpServer())
             .post('/auth/login')
-            .send({ email: 'test@t-slen.com', password: '111' })
+            .send({ email: 'test@example.com', password: '111' })
             .expect(200)
             .expect(({ body }) => {
                 expect(body.accessToken).toBeDefined();
@@ -173,7 +183,7 @@ describe('UsersController (e2e)', () => {
             .expect(({ body }) => {
                 expect(body).toEqual(mockedUsers[0]);
             });
-        expect(findOneByIdMock).toHaveBeenCalledWith(1, undefined, {
+        expect(findOneByIdMock).toHaveBeenCalledWith(1, mockedUserObject, {
             startDate: '2026-06-01',
             endDate: '2026-06-30',
         });
@@ -209,8 +219,14 @@ describe('UsersController (e2e)', () => {
                 expect(body).toEqual(mockedUsers[0]);
             });
     });
+    it('/users/signup (POST) rejects a signup without a companyId', async () => {
+        await request(app.getHttpServer())
+            .post('/users/signup')
+            .send(mockedUsers[0])
+            .expect(400);
+    });
     it('/users/signup (POST)', async () => {
-        const mockedUser = mockedUsers[0];
+        const mockedUser = { ...mockedUsers[0], companyId: 7 };
         await request(app.getHttpServer())
             .post('/users/signup')
             .send(mockedUser)

@@ -79,4 +79,9 @@ describe('Users Service Unit Test', () => {
         jest.spyOn(userService, 'getProfileAvatarPath').mockReturnValue(result);
         expect(userService.getProfileAvatarPath(fileName)).toEqual(result);
     });
+    it('update always targets the id argument, even if the dto carries another id', async () => {
+        const save = jest.spyOn(usersRepository, 'updateOneWithRelations').mockResolvedValue({ id: 1 } as Users);
+        await userService.update(1, { id: 99, firstName: 'x' } as never);
+        expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 1, firstName: 'x' }));
+    });
 });

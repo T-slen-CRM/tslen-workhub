@@ -116,6 +116,14 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     this.subscription$ = new Subscription();
   }
 
+  /**
+   * The backend only lets a user change their own password, so the
+   * change-password tab is shown on the signed-in user's own profile only.
+   */
+  isOwnProfile(): boolean {
+    return !!this.routerId && this.routerId === this.userId;
+  }
+
   ngOnDestroy(): void {
     this.subscription$.unsubscribe();
   }

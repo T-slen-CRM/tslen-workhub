@@ -94,4 +94,14 @@ describe('UserProfileComponent', () => {
 
     expect(component.isLoading()).toBe(false);
   });
+
+  it("treats only the signed-in user's own profile as own, so the change-password tab is hidden elsewhere", () => {
+    build('/pages/user-profile/1');
+    component.ngOnInit();
+    expect(component.isOwnProfile()).toBe(true);
+
+    build('/pages/user-profile/2');
+    component.ngOnInit();
+    expect(component.isOwnProfile()).toBe(false);
+  });
 });

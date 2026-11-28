@@ -95,7 +95,7 @@ export class UsersService extends BaseAbstractService<Users> implements BaseInte
     public getProfileAvatarPath (fileName: string): string {
         return this.configService.get('BACKEND_DOMAIN') + '/api/v' + this.configService.get('API_VERSION') + this.configService.get('PROFILE_AVATAR_DIR') + '/' + fileName;
     }
-    public validateUserIdByRole (userId: number, user: Users): void {
+    public validateUserIdByRole (userId: number, user: Pick<Users, 'id' | 'role'>): void {
         if (user.role === Role.User && user.id !== userId) {
             throw new NotFoundException(`User ${userId} not found`);
         }

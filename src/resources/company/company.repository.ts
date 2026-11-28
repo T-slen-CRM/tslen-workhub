@@ -10,4 +10,16 @@ export class CompanyRepository extends BaseAbstractRepository<Company> {
     ) {
         super(companyRepository);
     }
+
+    /** Ids of the rule and scheduler rows that currently belong to the company. */
+    async findOneWithChildIds (id: number): Promise<{ ruleIds: number[]; schedulerIds: number[] }> {
+        const company = await this.companyRepository.findOne({
+            where: { id },
+            relations: { companyDaysOffRules: true, daysOffSchedulers: true },
+        });
+        return {
+            ruleIds: (company?.companyDaysOffRules ?? []).map((r) => r.id),
+            schedulerIds: (company?.daysOffSchedulers ?? []).map((s) => s.id),
+        };
+    }
 }

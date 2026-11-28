@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TaskProjectService } from './task-project.service';
 import { TaskProjectController } from './task-project.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -9,21 +9,28 @@ import { TaskProjectPermission } from './entities/task-project-permission.entity
 import { ProjectPhasesRelation } from './entities/project-phases-relation.entity';
 import { TaskProjectSubscriber } from './subscribers/task-project.subscriber';
 import { ErrorService } from '../../common/services/error/error.service';
+import { TaskProjectPolicy } from './task-project.policy';
+import { TasksModule } from '../tasks/tasks.module';
 
 @Module({
-    imports: [TypeOrmModule.forFeature([
-        TaskProject,
-        TaskProjectPermission,
-        ProjectPhasesRelation
-    ])],
+    imports: [
+        TypeOrmModule.forFeature([
+            TaskProject,
+            TaskProjectPermission,
+            ProjectPhasesRelation
+        ]),
+        // TaskProjectService resyncs the tasks socket's project rooms; TasksModule imports this module too.
+        forwardRef(() => TasksModule),
+    ],
     controllers: [TaskProjectController],
     providers: [
         TaskProjectService,
         TaskProjectRepository,
         ErrorService,
         SlackService,
-        TaskProjectSubscriber
+        TaskProjectSubscriber,
+        TaskProjectPolicy
     ],
-    exports: [TaskProjectRepository]
+    exports: [TaskProjectRepository, TaskProjectPolicy]
 })
 export class TaskProjectModule {}

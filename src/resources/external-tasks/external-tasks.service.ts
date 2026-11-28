@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { TasksService } from '../tasks/tasks.service';
 import { TasksRepository } from '../tasks/tasks.repository';
 import { TaskPhaseRepository } from '../task-phase/task-phase.repository';
@@ -7,6 +7,10 @@ import { UsersRepository } from '../users/users.repository';
 import { Tasks } from '../tasks/entities/task.entity';
 import { Users } from '../users/entities/users.entity';
 import { CreateExternalTaskDto } from './dto/create-external-task.dto';
+import { CallerService } from '../../common/access/caller.service';
+import { AccessEvaluator } from '../../common/access/access-evaluator.service';
+import { Caller } from '../../common/access/access.types';
+import { isUserActive } from '../users/utils/active-user-condition.util';
 
 @Injectable()
 export class ExternalTasksService {
@@ -16,55 +20,100 @@ export class ExternalTasksService {
         private readonly taskPhaseRepository: TaskPhaseRepository,
         private readonly taskProjectRepository: TaskProjectRepository,
         private readonly usersRepository: UsersRepository,
+        private readonly callerService: CallerService,
+        private readonly accessEvaluator: AccessEvaluator,
     ) {}
 
-    list (filters: { projectId?: number; phaseId?: number; status?: string }): Promise<Tasks[]> {
-        return this.tasksRepository.findAllFiltered(filters);
+    private async loadCaller (user: Users): Promise<Caller> {
+        const caller = await this.callerService.load(user.id);
+        if (!caller) {
+            throw new UnauthorizedException();
+        }
+        return caller;
     }
 
-    listProjects (): Promise<{ id: number; name: string; phases: { id: number; name: string }[] }[]> {
-        return this.taskProjectRepository.findAllWithPhases();
+    async list (filters: { projectId?: number; phaseId?: number; status?: string }, user: Users): Promise<Tasks[]> {
+        const caller = await this.loadCaller(user);
+        const projectIds = await this.taskProjectRepository.findAccessibleProjectIds(caller);
+        if (projectIds.length === 0 || (filters.projectId !== undefined && !projectIds.includes(filters.projectId))) {
+            return [];
+        }
+        return this.tasksRepository.findAllFiltered(filters, projectIds);
+    }
+
+    async listProjects (user: Users): Promise<{ id: number; name: string; phases: { id: number; name: string }[] }[]> {
+        const caller = await this.loadCaller(user);
+        const projectIds = await this.taskProjectRepository.findAccessibleProjectIds(caller);
+        if (projectIds.length === 0) {
+            return [];
+        }
+        return this.taskProjectRepository.findAllWithPhases(projectIds);
+    }
+
+    /**
+     * A phase can be linked to several projects. Pick the lowest-id project the
+     * caller may create tasks in; 403 when some are visible but none writable,
+     * 404 when none is visible (no existence leak).
+     */
+    private async pickWritableProject (caller: Caller, phaseId: number): Promise<number> {
+        const linked = [...await this.taskPhaseRepository.findProjectIds(phaseId)].sort((a, b) => a - b);
+        if (linked.length === 0) {
+            throw new NotFoundException(`TaskPhase ${phaseId} has no associated project`);
+        }
+        let forbidden: unknown = null;
+        for (const projectId of linked) {
+            try {
+                await this.accessEvaluator.authorize(caller, 'task', 'create', { projectId });
+                return projectId;
+            } catch (error) {
+                if (error instanceof NotFoundException) {
+                    continue;
+                }
+                forbidden ??= error;
+            }
+        }
+        if (forbidden) {
+            throw forbidden;
+        }
+        throw new NotFoundException(`TaskPhase ${phaseId} not found`);
     }
 
     async create (dto: CreateExternalTaskDto, user: Users): Promise<Tasks> {
+        const caller = await this.loadCaller(user);
         const phase = await this.taskPhaseRepository.findOne(dto.phaseId);
         if (!phase) {
             throw new NotFoundException(`TaskPhase ${dto.phaseId} not found`);
         }
-        const project = await this.taskProjectRepository.findByPhaseId(dto.phaseId);
-        if (!project) {
-            throw new NotFoundException(`TaskPhase ${dto.phaseId} has no associated project`);
-        }
+        const projectId = await this.pickWritableProject(caller, dto.phaseId);
 
         let assigneeUserId: number | undefined;
         if (dto.assigneeEmail) {
-            // BaseAbstractRepository.findOneByCondition forwards its argument
-            // straight to TypeORM's repository.findOne(), which needs a full
-            // { where: {...} } shape - despite the method's own type signature
-            // (FindOptionsWhere<T>) suggesting a bare conditions object is
-            // enough. Passing a bare { email } here previously resolved to no
-            // where-clause at all, and TypeORM throws "You must provide
-            // selection conditions..." rather than silently matching nothing.
+            const notFound = new NotFoundException(`User with email ${dto.assigneeEmail} not found`);
+            const info = await this.taskProjectRepository.findAccessInfo(projectId, caller.id);
+            if (!info || info.companyId === null || info.companyId === undefined) {
+                throw notFound;
+            }
+            // findOneByCondition forwards its argument to TypeORM's findOne(),
+            // which needs the full { where } shape.
             const assignee = await this.usersRepository.findOneByCondition({
-                where: { email: dto.assigneeEmail },
+                where: { email: dto.assigneeEmail, companyId: info.companyId },
             } as never);
-            if (!assignee) {
-                throw new NotFoundException(`User with email ${dto.assigneeEmail} not found`);
+            if (!assignee || !isUserActive(assignee)) {
+                throw notFound;
             }
             assigneeUserId = assignee.id;
         }
 
+        // TasksService.create sanitizes the body and forces the token owner as
+        // author (createdBy/createdByName) and createdAt.
         return this.tasksService.create({
             title: dto.title,
             description: dto.description ?? null,
             phaseId: dto.phaseId,
-            projectId: project.id,
+            projectId,
             priority: dto.priority ?? '',
             assignessEmail: dto.assigneeEmail ?? null,
-            createdBy: String(user.id),
-            createdByName: `${user.firstName} ${user.lastName}`,
-            createdAt: new Date(),
             taskUserAssignmentRelations: assigneeUserId !== undefined ? [{ userId: assigneeUserId }] : undefined,
-        } as never);
+        } as never, caller);
     }
 }

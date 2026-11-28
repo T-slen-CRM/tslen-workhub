@@ -1,33 +1,48 @@
-import { JobPositionController } from '../../../../src/resources/job-position/job-position.controller';
 import { TestBed } from '@automock/jest';
+import { Role } from '@tslen-workhub/shared';
+import { JobPositionController } from '../../../../src/resources/job-position/job-position.controller';
+import { JobPositionService } from '../../../../src/resources/job-position/job-position.service';
 import { JobPosition } from '../../../../src/resources/job-position/entities/job-position.entity';
-import { mockUser } from '../../../shared/users';
-import { Users } from '../../../../src/resources/users/entities/users.entity';
 import { CreateJobPositionDto } from '../../../../src/resources/job-position/dto/create-job-position.dto';
+import { Caller } from '../../../../src/common/access/access.types';
+
+const admin: Caller = { id: 1, role: Role.Admin, companyId: 7, email: 'a@example.com' };
+const superadmin: Caller = { id: 2, role: Role.Superadmin, companyId: 7, email: 's@example.com' };
 
 describe('JobPositionController', () => {
-    let controller: JobPositionController;
-    const mockedJobPosition = { id: 1, title: 'test' } as JobPosition;
+    const position = { id: 1, title: 'test', companyId: 7 } as JobPosition;
 
-    beforeEach(async () => {
-        const { unit } = TestBed.create(JobPositionController).compile();
-        controller = unit;
+    function setup () {
+        const { unit, unitRef } = TestBed.create(JobPositionController).compile();
+        return { controller: unit, service: unitRef.get(JobPositionService) };
+    }
+
+    it('create keeps only the title and forces the caller company', async () => {
+        const { controller, service } = setup();
+        service.create.mockResolvedValue(position);
+
+        const result = await controller.create(admin, {
+            id: 99, title: 'Dev', companyId: 2, users: [{ id: 5 }],
+        } as unknown as CreateJobPositionDto);
+
+        expect(service.create).toHaveBeenCalledWith({ title: 'Dev', companyId: 7 });
+        expect(result).toBe(position);
     });
 
-    it('should be defined', () => {
-        expect(controller).toBeDefined();
+    it('findAll lists the caller company positions', async () => {
+        const { controller, service } = setup();
+        service.findAllForCompany.mockResolvedValue([position]);
+
+        expect(await controller.findAll(admin)).toEqual([position]);
+        expect(service.findAllForCompany).toHaveBeenCalledWith(7);
     });
-    it('should call jobPositionService.create', async () => {
-        jest.spyOn(controller, 'create').mockResolvedValue(mockedJobPosition);
-        const result = await controller.create(mockedJobPosition as unknown as CreateJobPositionDto);
-        expect(controller.create).toHaveBeenCalled();
-        expect(result).toEqual(mockedJobPosition);
-    });
-    it('should call jobPositionService.findAll', async () => {
-        const mockResponse = [mockedJobPosition];
-        jest.spyOn(controller, 'findAll').mockResolvedValue(mockResponse);
-        const result = await controller.findAll(mockUser as unknown as Users);
-        expect(controller.findAll).toHaveBeenCalled();
-        expect(result).toEqual(mockResponse);
+
+    it('findAll passes "all" for a superadmin', async () => {
+        const { controller, service } = setup();
+        service.findAllForCompany.mockResolvedValue([]);
+
+        await controller.findAll(superadmin);
+
+        expect(service.findAllForCompany).toHaveBeenCalledWith('all');
     });
 });

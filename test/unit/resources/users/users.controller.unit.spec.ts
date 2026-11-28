@@ -244,5 +244,19 @@ describe('UsersController', () => {
             jest.spyOn(userService, 'findPolicyUserById').mockResolvedValue(managerRow);
             await expect(controller.create({ id: 5 } as Users, { ...mockUser, role: Role.Admin })).rejects.toBeInstanceOf(ForbiddenException);
         });
+
+        it('rejects an admin creating a superadmin', async () => {
+            jest.spyOn(userService, 'findPolicyUserById').mockResolvedValue({ id: 1, role: Role.Admin, companyId: 10, email: 'a@x.com' });
+            const create = jest.spyOn(userService, 'create').mockClear();
+            await expect(controller.create({ id: 1 } as Users, { ...mockUser, role: Role.Superadmin })).rejects.toThrow('superadmin cannot be granted');
+            expect(create).not.toHaveBeenCalled();
+        });
+
+        it('keeps signup forced to the manager role even when superadmin is requested', async () => {
+            jest.spyOn(userService, 'findOneByCondition').mockResolvedValue(null);
+            const create = jest.spyOn(userService, 'create').mockResolvedValue({ id: 9 } as Users);
+            await controller.createFromSingUp({ ...mockUser, companyId: 77, role: Role.Superadmin });
+            expect(create.mock.calls[create.mock.calls.length - 1][0]).toEqual(expect.objectContaining({ role: Role.Manager }));
+        });
     });
 });

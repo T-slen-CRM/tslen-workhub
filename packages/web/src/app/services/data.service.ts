@@ -164,6 +164,11 @@ export class DataService {
             observe: 'response'
         });
     }
+    patchData(path: string, data: object = {}) {
+        return this.http.patch<{ likes: number; likesOwners: string }>(this.apiHost + path, data,{
+            observe: 'response'
+        });
+    }
     deleteData(path: string, id: number) {
         return this.http.delete(this.apiHost + path + id);
     }

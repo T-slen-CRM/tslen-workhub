@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { BaseAbstractService } from '../../common/services/base/base.abstract.service';
 import { TasksRepository } from './tasks.repository';
 import { Tasks } from './entities/task.entity';
@@ -12,6 +12,12 @@ import { TaskAttachments } from './entities/task-attachments.entity';
 import { ErrorExceptionMethod, ErrorService } from '../../common/services/error/error.service';
 import { TaskNotificationsService } from './task-notifications.service';
 import { TaskPhaseRepository } from '../task-phase/task-phase.repository';
+import { TaskProjectRepository } from '../task-project/task-project.repository';
+import { Caller } from '../../common/access/access.types';
+import { effectiveCaller } from '../../common/access/tenant.util';
+import { effectiveProjectLevel } from '../task-project/project-access';
+import { referencedTaskWriteIds, sanitizeTaskWrite, TaskProjectFacts, TaskWriteContext } from './task-write.sanitizer';
+import { TaskReorderWrite } from './tasks.repository';
 
 @Injectable()
 export class TasksService extends BaseAbstractService<Tasks>{
@@ -22,20 +28,44 @@ export class TasksService extends BaseAbstractService<Tasks>{
     private readonly usersService: UsersService,
     private readonly usersRepository: UsersRepository,
     private readonly taskNotificationsService: TaskNotificationsService,
-    private readonly taskPhaseRepository: TaskPhaseRepository
+    private readonly taskPhaseRepository: TaskPhaseRepository,
+    private readonly taskProjectRepository: TaskProjectRepository
     ) {
         super(repository, errorService);
         this.currentRepository = repository;
     }
 
-    async update (id: number, data: UpdateTaskDto): Promise<Tasks> {
+    /**
+     * The body is reduced to the allowlist first (see sanitizeTaskWrite):
+     * the caller is the author, and assignees/attachments/phase must belong
+     * to the task's project and company. Authorizing the target project
+     * itself is the caller's (gateway policy) job.
+     */
+    async create (data: CreateTaskDto, caller: Caller): Promise<Tasks> {
+        const ctx = await this.loadWriteContext(data, caller, null);
+        const clean = sanitizeTaskWrite(data as unknown as Record<string, unknown>, 'create', caller, ctx);
+        return super.create({ ...clean, createdAt: new Date() } as unknown as CreateTaskDto);
+    }
+
+    // `caller` is only optional to stay signature-compatible with the base
+    // class; a write without one is refused rather than left unscoped.
+    async update (id: number, data: UpdateTaskDto, caller?: Caller): Promise<Tasks> {
+        if (!caller) {
+            throw new UnauthorizedException();
+        }
         const before: Tasks = await this.currentRepository.findOne(id);
-        const oldAssigneeIds = new Set((before?.taskUserAssignmentRelations ?? []).map(r => r.userId));
-        const oldPhaseId = before?.phaseId ?? null;
+        if (!before) {
+            throw new NotFoundException();
+        }
+        const oldAssigneeIds = new Set((before.taskUserAssignmentRelations ?? []).map(r => r.userId));
+        const oldPhaseId = before.phaseId ?? null;
 
-        const updated = await super.update(id, data) as Tasks;
+        const ctx = await this.loadWriteContext(data, caller, before);
+        const { actorUserId, ...clean } = sanitizeTaskWrite(data as unknown as Record<string, unknown>, 'update', caller, ctx);
 
-        const actor = data.actorUserId ? await this.usersRepository.findOne(data.actorUserId) : null;
+        const updated = await super.update(id, { ...clean, updatedAt: new Date() } as unknown as UpdateTaskDto) as Tasks;
+
+        const actor = await this.usersRepository.findOne(actorUserId);
 
         const newAssignees = (updated.taskUserAssignmentRelations ?? [])
             .filter(r => !oldAssigneeIds.has(r.userId))
@@ -44,11 +74,11 @@ export class TasksService extends BaseAbstractService<Tasks>{
             await this.taskNotificationsService.notifyAssigned(updated, newAssignees, actor);
         }
 
-        if (data.phaseId !== undefined && data.phaseId !== null && data.phaseId !== oldPhaseId) {
+        if (clean.phaseId !== undefined && clean.phaseId !== null && clean.phaseId !== oldPhaseId) {
             const recipients = await this.collectTaskRecipients(updated);
             const [fromPhase, toPhase] = await Promise.all([
                 oldPhaseId ? this.taskPhaseRepository.findOne(oldPhaseId) : null,
-                this.taskPhaseRepository.findOne(data.phaseId),
+                this.taskPhaseRepository.findOne(clean.phaseId),
             ]);
             await this.taskNotificationsService.notifyPhaseMoved(
                 updated,
@@ -74,15 +104,127 @@ export class TasksService extends BaseAbstractService<Tasks>{
         return assignees;
     }
 
-    async multiReordering (tasks: CreateTaskDto[]): Promise<Tasks[]> {
-        return await this.currentRepository.multiReordering(tasks);
+    /** Tasks of every project the caller can read plus their own projectless tasks. */
+    async findAllForCaller (caller: Caller): Promise<Tasks[]> {
+        const projectIds = await this.taskProjectRepository.findAccessibleProjectIds(caller);
+        return this.repository.findAllForCaller(caller, projectIds);
+    }
+
+    /**
+     * Each item is sanitized as an update limited to {orderId, phaseId}
+     * (R19 against that task's project); every item is checked before
+     * anything is written, so one bad item fails the whole batch.
+     */
+    async multiReordering (items: CreateTaskDto[], caller: Caller): Promise<Tasks[]> {
+        if (!Array.isArray(items)) {
+            throw new BadRequestException('body must be an array of tasks');
+        }
+        const writes: TaskReorderWrite[] = [];
+        for (const item of items) {
+            const id = typeof item === 'object' && item !== null ? Number(item.id) : NaN;
+            if (!Number.isInteger(id) || id <= 0) {
+                throw new BadRequestException('every task needs a positive integer id');
+            }
+            const task: Tasks | null = await this.currentRepository.findOne(id);
+            if (!task) {
+                throw new NotFoundException();
+            }
+            const body: Record<string, unknown> = {};
+            if (item.orderId !== undefined) {
+                body.orderId = item.orderId;
+            }
+            if (item.phaseId !== undefined) {
+                body.phaseId = item.phaseId;
+            }
+            const ctx = await this.loadWriteContext(body, caller, task);
+            const { orderId, phaseId } = sanitizeTaskWrite(body, 'update', caller, ctx);
+            const write: TaskReorderWrite = { id };
+            if (orderId !== undefined) {
+                write.orderId = orderId;
+            }
+            if (phaseId !== undefined) {
+                write.phaseId = phaseId;
+            }
+            writes.push(write);
+        }
+        return await this.repository.multiReordering(writes);
+    }
+
+    /** Loads every DB fact sanitizeTaskWrite checks a body against. */
+    private async loadWriteContext (body: unknown, caller: Caller, existing: Tasks | null): Promise<TaskWriteContext> {
+        const refs = referencedTaskWriteIds(body);
+        const projectIds = new Set<number>();
+        if (refs.projectId !== null) {
+            projectIds.add(refs.projectId);
+        }
+        if (existing?.projectId) {
+            projectIds.add(Number(existing.projectId));
+        }
+        const projects = new Map<number, TaskProjectFacts>();
+        for (const projectId of projectIds) {
+            const info = await this.taskProjectRepository.findAccessInfo(projectId, caller.id);
+            if (info) {
+                const asCaller = effectiveCaller(caller, info);
+                projects.set(projectId, {
+                    companyId: info.companyId ?? null,
+                    level: asCaller ? effectiveProjectLevel(asCaller, info) : null,
+                });
+            }
+        }
+
+        const phaseId = refs.phaseId ?? (existing?.phaseId ? Number(existing.phaseId) : null);
+        const phaseProjectIds = new Map<number, ReadonlySet<number>>();
+        if (phaseId !== null) {
+            phaseProjectIds.set(phaseId, new Set(await this.taskPhaseRepository.findProjectIds(phaseId)));
+        }
+
+        const facts = await this.repository.loadWriteFacts(caller.id, refs.userIds, refs.attachmentIds);
+
+        let callerName: string | null = null;
+        if (!existing) {
+            const row = await this.usersRepository.findOne(caller.id);
+            callerName = row ? `${row.firstName} ${row.lastName}` : null;
+        }
+
+        let creatorCompanyId: number | null = null;
+        if (existing && !existing.projectId) {
+            const creatorId = Number(existing.createdBy);
+            if (existing.createdBy && Number.isInteger(creatorId) && creatorId > 0) {
+                const creator = await this.usersRepository.findOneByCondition({
+                    where: { id: creatorId },
+                    select: ['id', 'companyId'],
+                } as never);
+                creatorCompanyId = creator?.companyId ?? null;
+            }
+        }
+
+        return {
+            existing: existing
+                ? {
+                    id: Number(existing.id),
+                    projectId: existing.projectId ? Number(existing.projectId) : null,
+                    phaseId: existing.phaseId ? Number(existing.phaseId) : null,
+                    creatorCompanyId,
+                    assignmentIds: new Set((existing.taskUserAssignmentRelations ?? []).map((row) => Number(row.id))),
+                    assigneeUserIds: new Set((existing.taskUserAssignmentRelations ?? [])
+                        .filter((row) => row.userId !== null && row.userId !== undefined)
+                        .map((row) => Number(row.userId))),
+                    attachmentIds: new Set((existing.taskAttachments ?? []).map((row) => Number(row.id))),
+                }
+                : null,
+            callerName,
+            projects,
+            phaseProjectIds,
+            activeUserCompanyIds: facts.activeUserCompanyIds,
+            claimableAttachmentIds: facts.claimableAttachmentIds,
+        };
     }
     async deleteAttachment (id: number): Promise<void> {
         await this.repository.deleteAttachment(id);
     }
-    public async uploadFiles (user: Users, userId: number, files: Express.Multer.File[]): Promise<TaskAttachments[]> {
+    public async uploadFiles (caller: Caller, userId: number, files: Express.Multer.File[]): Promise<TaskAttachments[]> {
         try {
-            this.usersService.validateUserIdByRole(userId, user);
+            this.usersService.validateUserIdByRole(userId, caller);
             const attachments: TaskAttachments[] = [];
             for (const file of files) {
                 if (!file) {
@@ -96,7 +238,8 @@ export class TasksService extends BaseAbstractService<Tasks>{
                     name: file.filename,
                     extension: file.mimetype,
                     originName: file.originalname,
-                    type: file.mimetype
+                    type: file.mimetype,
+                    uploadedBy: caller.id
                 }));
             }
             // Persist immediately (taskId stays null until the task itself is

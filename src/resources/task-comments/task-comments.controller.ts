@@ -7,6 +7,7 @@ import { Users } from '../users/entities/users.entity';
 import { TasksService } from '../tasks/tasks.service';
 import { TaskNotificationsService } from '../tasks/task-notifications.service';
 import { TasksGateway, TasksEvents } from '../tasks/gateway/tasks.gateway';
+import { Access } from '../../common/access/access.decorators';
 
 @Controller('task-comments')
 export class TaskCommentsController {
@@ -18,11 +19,13 @@ export class TaskCommentsController {
     ) {}
 
     @Get()
+    @Access('task', 'read', { source: 'query', key: 'taskId' })
     findAll (@Query('taskId', ParseIntPipe) taskId: number): Promise<TaskComment[]> {
         return this.taskCommentsService.findByTask(taskId);
     }
 
     @Post()
+    @Access('task', 'write', { source: 'body', key: 'taskId' })
     async create (
         @Body() createTaskCommentDto: CreateTaskCommentDto,
         @User() user: Users,
@@ -32,9 +35,15 @@ export class TaskCommentsController {
             content: createTaskCommentDto.content,
             userId: user.id,
         });
-        this.tasksGateway.broadcast(TasksEvents.COMMENT_CREATED, comment);
         const task = await this.tasksService.findOneById(createTaskCommentDto.taskId, null);
         if (task) {
+            // Only sockets that can see the task get the comment: its project
+            // room, or for a projectless task its creator and assignees.
+            if (typeof task.projectId === 'number') {
+                this.tasksGateway.broadcastToProject(task.projectId, TasksEvents.COMMENT_CREATED, comment);
+            } else {
+                this.tasksGateway.broadcastToTaskAudience(task, TasksEvents.COMMENT_CREATED, comment);
+            }
             const recipients = await this.tasksService.collectTaskRecipients(task);
             await this.taskNotificationsService.notifyCommented(task, comment.content, user, recipients);
         }

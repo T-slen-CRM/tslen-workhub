@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { Inventory } from './entities/inventory.entity';
 import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
+import { InventoryPolicy } from './inventory.policy';
 import { InventoryRepository } from './inventory.repository';
 import { InventoryByUserHistory } from './entities/inventory-by-user-history.entity';
 import { Users } from '../users/entities/users.entity';
@@ -17,6 +18,7 @@ import { PermissionGuard } from '../../common/guards/permissioon/permission.guar
     controllers: [InventoryController],
     providers: [InventoryService,
         InventoryRepository,
+        InventoryPolicy,
         ErrorService,
         SlackService,
         PermissionGuard],

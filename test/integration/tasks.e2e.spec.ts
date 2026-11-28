@@ -17,6 +17,8 @@ import { TaskNotificationsService } from '../../src/resources/tasks/task-notific
 import { TaskPhaseRepository } from '../../src/resources/task-phase/task-phase.repository';
 import { ErrorService } from '../../src/common/services/error/error.service';
 import { AuditLogService, ITaskHistoryEntry } from '../../src/resources/audit-log/audit-log.service';
+import { TaskProjectRepository } from '../../src/resources/task-project/task-project.repository';
+import { APP_GUARD } from '@nestjs/core';
 
 describe('TasksController (e2e)', () => {
     let app: INestApplication;
@@ -27,12 +29,27 @@ describe('TasksController (e2e)', () => {
         user: { id: 9, firstName: 'Jane', lastName: 'Doe' },
     }];
     const mockedUserObject = mockUser;
+    const caller = {
+        id: mockedUserObject.id,
+        role: mockedUserObject.role,
+        companyId: mockedUserObject.companyId,
+        email: mockedUserObject.email,
+    };
     const mockedAuthGuard = { canActivate: (context: ExecutionContext) => {
         const req = context.switchToHttp().getRequest();
         req.user = mockedUserObject;
+        // The global AccessGuard (not mounted here) normally sets request.caller.
+        req.caller = caller;
         return true;
     } };
+    let tasksRepository: { findAllForCaller: jest.Mock; saveAttachments: jest.Mock };
+    let taskProjectRepository: { findAccessibleProjectIds: jest.Mock };
     beforeEach(async () => {
+        tasksRepository = {
+            findAllForCaller: jest.fn(() => [mockedTask]),
+            saveAttachments: jest.fn((attachments) => attachments),
+        };
+        taskProjectRepository = { findAccessibleProjectIds: jest.fn(() => [3]) };
         const moduleFixture: TestingModule = await Test
             .createTestingModule({
                 controllers: [TasksController],
@@ -41,11 +58,13 @@ describe('TasksController (e2e)', () => {
                         provide: TasksRepository,
                         useValue: {
                             findAll: jest.fn(() => [mockedTask]),
+                            findAllForCaller: tasksRepository.findAllForCaller,
                             findOne: jest.fn(() => mockedTask),
                             deleteAttachment: jest.fn(() => undefined),
-                            saveAttachments: jest.fn((attachments) => attachments)
+                            saveAttachments: tasksRepository.saveAttachments
                         },
                     },
+                    { provide: TaskProjectRepository, useValue: taskProjectRepository },
                     {
                         provide: SlackService,
                         useValue: {
@@ -93,7 +112,9 @@ describe('TasksController (e2e)', () => {
                             findTaskHistory: jest.fn(() => mockedTaskHistory)
                         }
                     },
-                    ErrorService
+                    ErrorService,
+                    // Stands in for the global AccessGuard: sets request.user/caller.
+                    { provide: APP_GUARD, useValue: mockedAuthGuard },
                 ],
             })
             .overrideGuard(AuthGuard).useValue(mockedAuthGuard)
@@ -110,13 +131,15 @@ describe('TasksController (e2e)', () => {
         expect(app).toBeDefined();
     });
 
-    it('/tasks (GET)', async () => {
+    it('/tasks (GET) lists only the caller\'s tasks across their accessible projects', async () => {
         await request(app.getHttpServer())
             .get('/tasks')
             .expect(200)
             .expect(({ body }) => {
                 expect(body).toEqual([mockedTask]);
             });
+        expect(taskProjectRepository.findAccessibleProjectIds).toHaveBeenCalledWith(caller);
+        expect(tasksRepository.findAllForCaller).toHaveBeenCalledWith(caller, [3]);
     });
     it('/tasks/:id (GET)', async () => {
         await request(app.getHttpServer())
@@ -140,6 +163,9 @@ describe('TasksController (e2e)', () => {
             .attach('attachments', 'test/shared/1_test.jpg')
             .field('name', 'test')
             .expect(201)
+            .expect(({ body }) => {
+                expect(body).toEqual([expect.objectContaining({ uploadedBy: caller.id })]);
+            });
     });
     it('/tasks/delete-attachment/:id (DELETE)', async () => {
         await request(app.getHttpServer())

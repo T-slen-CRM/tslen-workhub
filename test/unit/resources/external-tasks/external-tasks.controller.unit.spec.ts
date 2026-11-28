@@ -20,9 +20,9 @@ describe('ExternalTasksController', () => {
             const tasks = [{ id: 1 }] as Tasks[];
             service.list.mockResolvedValue(tasks);
 
-            const result = await controller.findAll({ projectId: 3, phaseId: 5, status: 'inProgress' });
+            const result = await controller.findAll({ projectId: 3, phaseId: 5, status: 'inProgress' }, mockUser as unknown as Users);
 
-            expect(service.list).toHaveBeenCalledWith({ projectId: 3, phaseId: 5, status: 'inProgress' });
+            expect(service.list).toHaveBeenCalledWith({ projectId: 3, phaseId: 5, status: 'inProgress' }, mockUser);
             expect(result).toBe(tasks);
         });
     });

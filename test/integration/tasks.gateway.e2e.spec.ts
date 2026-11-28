@@ -15,6 +15,9 @@ import { TaskNotificationsService } from '../../src/resources/tasks/task-notific
 import { TaskPhaseRepository } from '../../src/resources/task-phase/task-phase.repository';
 import { ErrorService } from '../../src/common/services/error/error.service';
 import { AuditLogBufferService } from '../../src/resources/audit-log/audit-log-buffer.service';
+import { TaskProjectRepository } from '../../src/resources/task-project/task-project.repository';
+import { CallerService } from '../../src/common/access/caller.service';
+import { AccessEvaluator } from '../../src/common/access/access-evaluator.service';
 
 async function createNestApp (): Promise<INestApplication> {
     const testingModule = await Test.createTestingModule({
@@ -67,6 +70,26 @@ async function createNestApp (): Promise<INestApplication> {
                 provide: TaskPhaseRepository,
                 useValue: {
                     findOne: jest.fn(() => null)
+                }
+            },
+            {
+                provide: TaskProjectRepository,
+                useValue: {
+                    findAccessibleProjectIds: jest.fn(() => []),
+                    findAccessInfo: jest.fn(() => null)
+                }
+            },
+            {
+                // AccessModule is global in the app; this hand-built module stubs it.
+                provide: CallerService,
+                useValue: {
+                    load: jest.fn(() => null)
+                }
+            },
+            {
+                provide: AccessEvaluator,
+                useValue: {
+                    authorize: jest.fn()
                 }
             },
             {

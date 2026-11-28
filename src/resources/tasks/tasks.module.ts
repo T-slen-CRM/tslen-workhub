@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { TasksController } from './tasks.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -18,6 +18,9 @@ import { TaskNotificationsModule } from './task-notifications.module';
 import { TaskPhaseModule } from '../task-phase/task-phase.module';
 import { AuditLogModule } from '../audit-log/audit-log.module';
 import { AuthGuard } from '../auth/guards/auth.guard';
+import { TaskProjectModule } from '../task-project/task-project.module';
+import { TaskPolicy } from './task.policy';
+import { TaskAttachmentPolicy } from './task-attachment.policy';
 
 @Module({
     imports: [
@@ -37,7 +40,9 @@ import { AuthGuard } from '../auth/guards/auth.guard';
         UsersModule,
         TaskNotificationsModule,
         TaskPhaseModule,
-        AuditLogModule
+        AuditLogModule,
+        // Mutual: TaskProjectService needs TasksGateway to resync project rooms.
+        forwardRef(() => TaskProjectModule)
     ],
     controllers: [TasksController],
     providers: [
@@ -48,6 +53,8 @@ import { AuthGuard } from '../auth/guards/auth.guard';
         TasksGateway,
         JwtService,
         AuthGuard,
+        TaskPolicy,
+        TaskAttachmentPolicy,
     ],
     exports: [TasksService, TasksRepository, TasksGateway],
 })

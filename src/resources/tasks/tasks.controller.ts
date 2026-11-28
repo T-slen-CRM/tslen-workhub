@@ -11,8 +11,9 @@ import {
 } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { Tasks } from './entities/task.entity';
-import { User } from '../users/decorators/user.decorator';
-import { Users } from '../users/entities/users.entity';
+import { Access, AuthOnly, TenantList } from '../../common/access/access.decorators';
+import { CurrentCaller } from '../../common/access/caller.decorator';
+import { Caller } from '../../common/access/access.types';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { FilesExtensionValidatorPipe } from '../../common/pipes/files-extension-validator.pipe';
 import { diskStorage } from 'multer';
@@ -28,20 +29,24 @@ export class TasksController {
     ) {}
 
     @Get()
-    findAll (@User() user: Users): Promise<Tasks[]> {
-        return this.tasksService.findAll(user);
+    @TenantList()
+    findAll (@CurrentCaller() caller: Caller): Promise<Tasks[]> {
+        return this.tasksService.findAllForCaller(caller);
     }
 
     @Get(':id')
-    findOne (@User() user: Users, @Param('id', ParseIntPipe) id: number): Promise<Tasks> {
-        return this.tasksService.findOneById(id, user);
+    @Access('task', 'read')
+    findOne (@CurrentCaller() caller: Caller, @Param('id', ParseIntPipe) id: number): Promise<Tasks> {
+        return this.tasksService.findOneById(id, caller);
     }
 
     @Get(':id/history')
+    @Access('task', 'read')
     getHistory (@Param('id', ParseIntPipe) id: number): Promise<ITaskHistoryEntry[]> {
         return this.auditLogService.findTaskHistory(id);
     }
     @Post('/upload-attachments')
+    @AuthOnly()
     @UseInterceptors(FilesInterceptor('attachments', 10, {
         storage: diskStorage({
             destination: './upload/attachments',
@@ -55,16 +60,17 @@ export class TasksController {
     }
     ))
     async uploadFile (
-      @User() user: Users,
+      @CurrentCaller() caller: Caller,
       @UploadedFiles(
           new ParseFilePipe({ validators: [new MaxFileSizeValidator({ maxSize: 2 * 1024 * 1024 })] }), // 2MB
           new FilesExtensionValidatorPipe()
       ) files: Array<Express.Multer.File>,
       @Query('userId', ParseIntPipe) userId: number): Promise<TaskAttachments[]> {
-        return await this.tasksService.uploadFiles(user, userId, files);
+        return await this.tasksService.uploadFiles(caller, userId, files);
     }
 
     @Delete('delete-attachment/:id')
+    @Access('taskAttachment', 'delete')
     deleteAttachment (@Param('id', ParseIntPipe) id: number): Promise<void> {
         return this.tasksService.deleteAttachment(id);
     }

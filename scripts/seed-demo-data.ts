@@ -28,12 +28,18 @@ import { TaskCommentsService } from '../src/resources/task-comments/task-comment
 import { EventsByUserService } from '../src/resources/events-by-user/events-by-user.service';
 import { PostsService } from '../src/resources/posts/posts.service';
 import { Users } from '../src/resources/users/entities/users.entity';
+import { Caller } from '../src/common/access/access.types';
 
 const COMPANY_NAME = 'Acme Robotics';
 const DEMO_PASSWORD = 'DemoWorkhub2026!';
 const AVATAR = '/assets/images/profile/default.png';
 
 const PHASE_NAMES = ['To Do', 'In Progress', 'Review', 'Done'];
+
+// The services authorise against a Caller (id/role/company), not a raw user row.
+function toCaller (user: Users): Caller {
+    return { id: user.id, role: user.role, companyId: user.companyId ?? null, email: user.email };
+}
 
 function daysFromNow (n: number): Date {
     const d = new Date();
@@ -183,7 +189,7 @@ async function main () {
             createdAt: new Date(),
             phases: PHASE_NAMES.map((name) => ({ name })),
             taskProjectPermissions: p.memberKeys.map((key) => ({ userId: usersByKey[key].id, permission: 'write' })),
-        } as any);
+        } as any, toCaller(usersByKey.sarah));
         const phaseIdByName: Record<string, number> = {};
         for (const phase of saved.phases) {
             phaseIdByName[phase.name] = phase.id;
@@ -262,7 +268,7 @@ async function main () {
             estimate: estimateForPhase(t.phase),
             updatedAt: new Date(),
             taskUserAssignmentRelations: t.assigneeKeys.map((key) => ({ userId: usersByKey[key].id })),
-        } as any);
+        } as any, toCaller(creator));
         taskCount++;
         for (const c of t.comments ?? []) {
             const author = usersByKey[c.authorKey];
@@ -336,7 +342,7 @@ async function main () {
             likes: p.likedByKeys.length,
             likesOwners: p.likedByKeys.map((key) => usersByKey[key].id).join('|'),
             avatar: AVATAR,
-        } as any);
+        } as any, toCaller(author));
     }
 
     console.log('\nDone.');

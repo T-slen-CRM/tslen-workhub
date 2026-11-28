@@ -27,8 +27,11 @@ export class AuditLogService {
         private readonly usersRepository: UsersRepository,
     ) {}
 
-    findRecent (filters: { userIds?: number[]; resourceTypes?: string[] } = {}): Promise<AuditLog[]> {
-        return this.auditLogRepository.findRecent(MAX_AGE_DAYS, MAX_ROWS, filters);
+    findRecent (
+        filters: { userIds?: number[]; resourceTypes?: string[] } = {},
+        companyId: number | null | 'all',
+    ): Promise<AuditLog[]> {
+        return this.auditLogRepository.findRecent(MAX_AGE_DAYS, MAX_ROWS, filters, companyId);
     }
 
     async findTaskHistory (taskId: number): Promise<ITaskHistoryEntry[]> {

@@ -41,6 +41,9 @@ export class UsersController {
         if (!callerRow || !STAFF_ROLES.has(callerRow.role)) {
             throw new ForbiddenException('not allowed to create users');
         }
+        if (createUserDto.role === Role.Superadmin) {
+            throw new ForbiddenException('superadmin cannot be granted');
+        }
         if (createUserDto.role === Role.Admin && callerRow.role !== Role.Admin) {
             throw new ForbiddenException('only an admin can grant the admin role');
         }

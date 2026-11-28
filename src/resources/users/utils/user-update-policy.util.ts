@@ -69,11 +69,19 @@ export function checkUserUpdatePolicy (
     // other privileged change. Since staff now includes managers, without this
     // a company manager could demote or lock out the company's admin. Self-edits
     // are exempt (an admin editing their own profile).
+    // A superadmin is provisioned out of band; company staff never touch one.
+    if (!isSelf && target.role === Role.Superadmin) {
+        return deny('only the user can modify a superadmin');
+    }
     if (!isSelf && target.role === Role.Admin && caller.role !== Role.Admin) {
         return deny('only an admin can modify an admin');
     }
     if (isPresent(update, 'companyId') && !sameId(update['companyId'], target.companyId)) {
         return deny('companyId cannot be changed');
+    }
+    // superadmin is provisioned out of band (DB), never through the API.
+    if (isPresent(update, 'role') && update['role'] === Role.Superadmin && target.role !== Role.Superadmin) {
+        return deny('superadmin cannot be granted');
     }
     if (isPresent(update, 'role') && update['role'] !== target.role) {
         if (!isCompanyStaff || isSelf) {

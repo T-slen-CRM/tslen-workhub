@@ -3,6 +3,7 @@ import { Users } from '../../users/entities/users.entity';
 import { InventoryByUserHistory } from '../../inventory/entities/inventory-by-user-history.entity';
 
 @Index('inventory_users_id_fk', ['userId'], {})
+@Index('inventory_companyId_idx', ['companyId'], {})
 @Entity("inventory")
 
 export class Inventory  {
@@ -14,6 +15,9 @@ export class Inventory  {
 
   @Column("int", { name: "userId", nullable: true })
       userId: number | null;
+
+  @Column("int", { name: "companyId", nullable: true })
+      companyId: number | null;
 
   @Column("text", { name: "description", nullable: true })
       description: string | null;

@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common/interfaces/nest-application.interface';
 import { TestingModule } from '@nestjs/testing/testing-module';
 import { Test } from '@nestjs/testing/test';
+import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from '../../src/resources/auth/guards/auth.guard';
 import { mockedPost } from '../shared/post';
 import { ExecutionContext } from '@nestjs/common/interfaces/features/execution-context.interface';
@@ -17,6 +18,8 @@ describe('PostsController (e2e)', () => {
     const mockedAuthGuard = { canActivate: (context: ExecutionContext) => {
         const req = context.switchToHttp().getRequest();
         req.user = mockedPost;
+        // The global AccessGuard (not mounted here) normally sets request.caller.
+        req.caller = { id: 1, role: 'manager', companyId: 4, email: 'm@example.com' };
         //req.user = mockUser;
         return true;
     } };
@@ -36,6 +39,7 @@ describe('PostsController (e2e)', () => {
                             delete: jest.fn(() => mockedPosts),
                         },
                     },
+                    { provide: APP_GUARD, useValue: mockedAuthGuard },
                     {
                         provide: UploadAbstractService,
                         useValue: {},

@@ -13,6 +13,10 @@ import { CreateInventoryDto } from './dto/create-inventory.dto';
 import { UpdateInventoryDto } from './dto/update-inventory.dto';
 import { Roles } from '../../common/guards/roles/roles.decorator';
 import { Role } from '@tslen-workhub/shared';
+import { Access, TenantList } from '../../common/access/access.decorators';
+import { CurrentCaller } from '../../common/access/caller.decorator';
+import { Caller } from '../../common/access/access.types';
+import { isSuperadmin } from '../../common/access/tenant.util';
 
 // Inventory is a company asset registry managed by staff. The old
 // PermissionGuard (registered globally as an APP_GUARD in events-by-user.module
@@ -26,23 +30,27 @@ import { Role } from '@tslen-workhub/shared';
 export class InventoryController {
     constructor (private readonly inventoryService: InventoryService) {}
 
-  @Post('/create')
-    create (@Body() dto: CreateInventoryDto): Promise<Inventory> {
-        return this.inventoryService.createInventory(dto);
+    @Post('/create')
+    @Access('inventory', 'create', { source: 'body' })
+    create (@CurrentCaller() caller: Caller, @Body() dto: CreateInventoryDto): Promise<Inventory> {
+        return this.inventoryService.createInventory(dto, caller);
     }
 
-  @Get()
-  findAll (): Promise<Inventory[]> {
-      return this.inventoryService.findAllInventory();
-  }
+    @Get()
+    @TenantList()
+    findAll (@CurrentCaller() caller: Caller): Promise<Inventory[]> {
+        return this.inventoryService.findAllInventory(isSuperadmin(caller) ? 'all' : caller.companyId);
+    }
 
-  @Get(':id([0-9]+)')
-  findOne (@Param('id', ParseIntPipe) id: number) {
-      return this.inventoryService.getInventoryWithHistory(id);
+    @Get(':id([0-9]+)')
+    @Access('inventory', 'read')
+    findOne (@Param('id', ParseIntPipe) id: number) {
+        return this.inventoryService.getInventoryWithHistory(id);
+    }
 
-  }
-  @Patch(':id')
-  update (@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateInventoryDto): Promise<Inventory> {
-      return this.inventoryService.updateInventoryWithHistory(id, dto);
-  }
+    @Patch(':id')
+    @Access('inventory', 'write')
+    update (@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateInventoryDto): Promise<Inventory> {
+        return this.inventoryService.updateInventoryWithHistory(id, dto);
+    }
 }

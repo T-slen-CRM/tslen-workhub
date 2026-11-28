@@ -4,6 +4,7 @@ import { PostsComponent } from './posts.component';
 import { DataService } from '../../services/data.service';
 import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer } from '@angular/platform-browser';
+import { IPost } from '../../interfaces/post';
 
 describe('PostsComponent', () => {
   function makeSanitizer(): DomSanitizer {
@@ -17,8 +18,10 @@ describe('PostsComponent', () => {
     } as unknown as DomSanitizer;
   }
 
-  function createComponent(sanitizer: DomSanitizer = makeSanitizer()): PostsComponent {
-    const dataServiceStub = { getObservableData: () => of([]) } as unknown as DataService;
+  function createComponent(
+    sanitizer: DomSanitizer = makeSanitizer(),
+    dataServiceStub: DataService = { getObservableData: () => of([]) } as unknown as DataService,
+  ): PostsComponent {
     const dialogStub = {} as MatDialog;
     return new PostsComponent(dataServiceStub, dialogStub, sanitizer);
   }
@@ -114,6 +117,36 @@ describe('PostsComponent', () => {
       expect(out).not.toContain('<script');
       expect(out).not.toContain('onerror=');
       expect(out).toContain('ok');
+    });
+  });
+
+  describe('addLike', () => {
+    function post(likesOwners: string, likes: number) {
+      return { id: 5, likes, likesOwners } as unknown as IPost;
+    }
+
+    it('toggles the like through PATCH /posts/:id/like with no post body (the plain post PATCH is staff-only)', () => {
+      const dataService = jasmine.createSpyObj('DataService', ['patchData', 'getObservableData']);
+      dataService.patchData.and.returnValue(of({ body: { likes: 1, likesOwners: '9' } }));
+      const component = createComponent(makeSanitizer(), dataService);
+      component.userId = 9;
+
+      component.addLike(post('', 0));
+
+      expect(dataService.patchData).toHaveBeenCalledWith('/posts/5/like');
+    });
+
+    it('applies the server-side result to the post', () => {
+      const dataService = jasmine.createSpyObj('DataService', ['patchData', 'getObservableData']);
+      dataService.patchData.and.returnValue(of({ body: { likes: 2, likesOwners: '3|9' } }));
+      const component = createComponent(makeSanitizer(), dataService);
+      component.userId = 9;
+      const p = post('3', 1);
+
+      component.addLike(p);
+
+      expect(p.likes).toBe(2);
+      expect(p.likesOwners).toBe('3|9');
     });
   });
 });

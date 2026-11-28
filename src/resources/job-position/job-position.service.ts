@@ -11,4 +11,8 @@ export class JobPositionService extends BaseAbstractService<JobPosition>{
         super(repository, null);
         this.currentRepository = repository;
     }
+
+    findAllForCompany (companyId: number | null | 'all'): Promise<JobPosition[]> {
+        return this.repository.findAllForCompany(companyId);
+    }
 }

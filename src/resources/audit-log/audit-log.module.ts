@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLog } from './entities/audit-log.entity';
 import { AuditLogRepository } from './audit-log.repository';
@@ -18,7 +18,8 @@ import { TaskProjectModule } from '../task-project/task-project.module';
         TypeOrmModule.forFeature([AuditLog]),
         UsersModule,
         TaskPhaseModule,
-        TaskProjectModule,
+        // forwardRef: TaskProjectModule <-> TasksModule form a cycle this module is loaded inside of.
+        forwardRef(() => TaskProjectModule),
     ],
     controllers: [AuditLogController],
     providers: [

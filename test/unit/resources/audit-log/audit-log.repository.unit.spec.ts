@@ -10,7 +10,9 @@ import { AuditLog } from '../../../../src/resources/audit-log/entities/audit-log
 function createFakeQueryBuilder (result: AuditLog[]) {
     const calls: { method: string; args: unknown[] }[] = [];
     const qb = {
+        innerJoin (...args: unknown[]) { calls.push({ method: 'innerJoin', args }); return qb; },
         where (...args: unknown[]) { calls.push({ method: 'where', args }); return qb; },
+        andWhere (...args: unknown[]) { calls.push({ method: 'andWhere', args }); return qb; },
         orderBy (...args: unknown[]) { calls.push({ method: 'orderBy', args }); return qb; },
         limit (...args: unknown[]) { calls.push({ method: 'limit', args }); return qb; },
         getMany: async () => result,
@@ -45,7 +47,7 @@ describe('AuditLogRepository', () => {
             const find = jest.fn().mockResolvedValue([]);
             const repository = new AuditLogRepository({ find } as unknown as Repository<AuditLog>);
 
-            await repository.findRecent(30, 1000);
+            await repository.findRecent(30, 1000, {}, 'all');
 
             expect(find).toHaveBeenCalledWith(expect.objectContaining({
                 order: { createdAt: 'DESC' },
@@ -60,7 +62,7 @@ describe('AuditLogRepository', () => {
             const find = jest.fn().mockResolvedValue([]);
             const repository = new AuditLogRepository({ find } as unknown as Repository<AuditLog>);
 
-            await repository.findRecent(30, 1000, { userIds: [3, 5] });
+            await repository.findRecent(30, 1000, { userIds: [3, 5] }, 'all');
 
             expect(find.mock.calls[0][0].where).toEqual(expect.objectContaining({ userId: In([3, 5]) }));
         });
@@ -69,7 +71,7 @@ describe('AuditLogRepository', () => {
             const find = jest.fn().mockResolvedValue([]);
             const repository = new AuditLogRepository({ find } as unknown as Repository<AuditLog>);
 
-            await repository.findRecent(30, 1000, { resourceTypes: ['Tasks', 'Notification'] });
+            await repository.findRecent(30, 1000, { resourceTypes: ['Tasks', 'Notification'] }, 'all');
 
             expect(find.mock.calls[0][0].where).toEqual(expect.objectContaining({ resourceType: In(['Tasks', 'Notification']) }));
         });
@@ -78,7 +80,7 @@ describe('AuditLogRepository', () => {
             const find = jest.fn().mockResolvedValue([]);
             const repository = new AuditLogRepository({ find } as unknown as Repository<AuditLog>);
 
-            await repository.findRecent(30, 1000, { userIds: [3], resourceTypes: ['Tasks'] });
+            await repository.findRecent(30, 1000, { userIds: [3], resourceTypes: ['Tasks'] }, 'all');
 
             expect(find.mock.calls[0][0].where).toEqual(expect.objectContaining({ userId: In([3]), resourceType: In(['Tasks']) }));
         });
@@ -87,9 +89,64 @@ describe('AuditLogRepository', () => {
             const find = jest.fn().mockResolvedValue([]);
             const repository = new AuditLogRepository({ find } as unknown as Repository<AuditLog>);
 
-            await repository.findRecent(30, 1000, { userIds: [] });
+            await repository.findRecent(30, 1000, { userIds: [] }, 'all');
 
             expect(find.mock.calls[0][0].where.userId).toBeUndefined();
+        });
+    });
+
+    describe('findRecent company scoping', () => {
+        function scoped (rows: AuditLog[] = []) {
+            const { qb, calls } = createFakeQueryBuilder(rows);
+            const createQueryBuilder = jest.fn().mockReturnValue(qb);
+            const find = jest.fn().mockResolvedValue([]);
+            const repository = new AuditLogRepository({ createQueryBuilder, find } as unknown as Repository<AuditLog>);
+            return { repository, calls, createQueryBuilder, find };
+        }
+        const allWhere = (calls: { method: string; args: unknown[] }[]) => calls
+            .filter((c) => c.method === 'where' || c.method === 'andWhere')
+            .map((c) => [c.args[0], c.args[1]]);
+
+        it('joins the acting user and filters on that user\'s company', async () => {
+            const rows = [{ id: 1 }] as AuditLog[];
+            const { repository, calls, find } = scoped(rows);
+
+            const result = await repository.findRecent(30, 1000, {}, 1);
+
+            expect(result).toBe(rows);
+            expect(find).not.toHaveBeenCalled();
+            expect(calls.find((c) => c.method === 'innerJoin')).toBeDefined();
+            const conditions = allWhere(calls);
+            expect(conditions.some(([sql, params]) => /companyId/.test(String(sql)) && (params as Record<string, unknown>).companyId === 1)).toBe(true);
+            expect(calls.find((c) => c.method === 'orderBy').args).toEqual(['al.createdAt', 'DESC']);
+            expect(calls.find((c) => c.method === 'limit').args).toEqual([1000]);
+        });
+
+        it('keeps the userIds and resourceTypes filters when scoped', async () => {
+            const { repository, calls } = scoped();
+
+            await repository.findRecent(30, 1000, { userIds: [3], resourceTypes: ['Tasks'] }, 1);
+
+            const conditions = allWhere(calls);
+            expect(conditions.some(([, params]) => JSON.stringify(params)?.includes('"userIds":[3]'))).toBe(true);
+            expect(conditions.some(([, params]) => JSON.stringify(params)?.includes('"resourceTypes":["Tasks"]'))).toBe(true);
+        });
+
+        it('returns [] without querying for a null company', async () => {
+            const { repository, createQueryBuilder, find } = scoped();
+
+            await expect(repository.findRecent(30, 1000, {}, null)).resolves.toEqual([]);
+            expect(createQueryBuilder).not.toHaveBeenCalled();
+            expect(find).not.toHaveBeenCalled();
+        });
+
+        it('does not scope by company for "all" (superadmin)', async () => {
+            const { repository, createQueryBuilder, find } = scoped();
+
+            await repository.findRecent(30, 1000, {}, 'all');
+
+            expect(createQueryBuilder).not.toHaveBeenCalled();
+            expect(find).toHaveBeenCalled();
         });
     });
 

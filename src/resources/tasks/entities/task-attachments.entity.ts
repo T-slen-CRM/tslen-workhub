@@ -28,6 +28,9 @@ export class TaskAttachments extends BaseAbstractEntity<TaskAttachments>{
     @Column("varchar", { name: "type", nullable: true, length: 255 })
         type: string | null;
 
+    @Column("int", { name: "uploadedBy", nullable: true })
+        uploadedBy: number | null;
+
     @ManyToOne(() => Tasks, (tasks) => tasks.taskAttachments, {
         onDelete: "CASCADE",
         orphanedRowAction: "delete"

@@ -2,36 +2,51 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe } from 
 import { TaskProjectService } from './task-project.service';
 import { CreateTaskProjectDto } from './dto/create-task-project.dto';
 import { UpdateTaskProjectDto } from './dto/update-task-project.dto';
-import { Users } from '../users/entities/users.entity';
-import { User } from '../users/decorators/user.decorator';
 import { TaskProject } from './entities/task-project.entity';
 import { DeleteResult } from 'typeorm';
+import { Access, TenantList } from '../../common/access/access.decorators';
+import { AccessOwner, CurrentCaller } from '../../common/access/caller.decorator';
+import { Caller } from '../../common/access/access.types';
+import { effectiveCaller } from '../../common/access/tenant.util';
+import { effectiveProjectLevel, ProjectAccessInfo } from './project-access';
 
 @Controller('task-project')
 export class TaskProjectController {
     constructor (private readonly taskProjectService: TaskProjectService) {}
 
     @Post()
-    create (@Body() createTaskProjectDto: CreateTaskProjectDto): Promise<TaskProject> {
-        return this.taskProjectService.create(createTaskProjectDto);
+    @Access('taskProject', 'create', { source: 'body' })
+    create (@CurrentCaller() caller: Caller, @Body() createTaskProjectDto: CreateTaskProjectDto): Promise<TaskProject> {
+        return this.taskProjectService.create(createTaskProjectDto, caller);
     }
 
     @Get()
-    findAll (@User() user: Users) {
-        return this.taskProjectService.findAll(user);
+    @TenantList()
+    findAll (@CurrentCaller() caller: Caller): Promise<TaskProject[]> {
+        return this.taskProjectService.findAll(caller);
     }
 
     @Get(':id([0-9]+)')
-    findOne (@User() user: Users, @Param('id', ParseIntPipe) id: number): Promise<TaskProject> {
-        return this.taskProjectService.findOneById(id, user);
+    @Access('taskProject', 'read')
+    findOne (@CurrentCaller() caller: Caller, @Param('id', ParseIntPipe) id: number): Promise<TaskProject> {
+        return this.taskProjectService.findOneById(id, caller);
     }
 
     @Patch(':id')
-    update (@Param('id', ParseIntPipe) id: number, @Body() updateTaskProjectDto: UpdateTaskProjectDto): Promise<TaskProject> {
-        return this.taskProjectService.update(id, updateTaskProjectDto);
+    @Access('taskProject', 'write')
+    update (
+        @CurrentCaller() caller: Caller,
+        @AccessOwner() owner: ProjectAccessInfo,
+        @Param('id', ParseIntPipe) id: number,
+        @Body() updateTaskProjectDto: UpdateTaskProjectDto,
+    ): Promise<TaskProject> {
+        // A superadmin acts as the admin of the project's company.
+        const level = owner ? effectiveProjectLevel(effectiveCaller(caller, owner) ?? caller, owner) : null;
+        return this.taskProjectService.update(id, updateTaskProjectDto, level);
     }
 
     @Delete(':id')
+    @Access('taskProject', 'delete')
     remove (@Param('id', ParseIntPipe) id: number): Promise<DeleteResult> {
         return this.taskProjectService.delete(id);
     }

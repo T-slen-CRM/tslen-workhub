@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { Users } from '../../../../src/resources/users/entities/users.entity';
 import { InventoryRepository } from '../../../../src/resources/inventory/inventory.repository';
 import { Inventory } from '../../../../src/resources/inventory/entities/inventory.entity';
 import { InventoryByUserHistory } from '../../../../src/resources/inventory/entities/inventory-by-user-history.entity';
@@ -54,6 +55,7 @@ function createRepoMock<T> (): jest.Mocked<Repository<T>> {
         save: jest.fn(),
         insert: jest.fn(),
         createQueryBuilder: jest.fn(),
+        manager: { find: jest.fn() },
     } as unknown as jest.Mocked<Repository<T>>;
 }
 
@@ -91,16 +93,65 @@ describe('InventoryRepository (unit) — current simplified version', () => {
         });
     });
 
-    describe('findAllInventory', () => {
-        it('calls inventoryRepository.find() with no options', async () => {
-            const list = [makeInventoryEntity({ id: 1 }), makeInventoryEntity({ id: 2 })];
+    describe('findAllForCompany', () => {
+        it('filters by the company id', async () => {
+            const list = [makeInventoryEntity({ id: 1 })];
             inventoryRepoORM.find.mockResolvedValue(list);
 
-            const res = await repo.findAllInventory();
+            const res = await repo.findAllForCompany(4);
 
-            expect(inventoryRepoORM.find).toHaveBeenCalledTimes(1);
-            expect(inventoryRepoORM.find).toHaveBeenCalledWith();
+            expect(inventoryRepoORM.find).toHaveBeenCalledWith({ where: { companyId: 4 } });
             expect(res).toStrictEqual(list);
+        });
+
+        it('returns every row for "all" (superadmin)', async () => {
+            inventoryRepoORM.find.mockResolvedValue([]);
+            await repo.findAllForCompany('all');
+            expect(inventoryRepoORM.find).toHaveBeenCalledWith();
+        });
+
+        it('returns [] without querying for a null company (TypeORM would drop the null where-value)', async () => {
+            await expect(repo.findAllForCompany(null)).resolves.toEqual([]);
+            expect(inventoryRepoORM.find).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('loadWriteContext', () => {
+        it('loads the active company users and this item history ids', async () => {
+            const manager = (inventoryRepoORM as unknown as { manager: { find: jest.Mock } }).manager;
+            manager.find
+                .mockResolvedValueOnce([{ id: 7, isActive: 1, lastDayInCompany: null }])
+                .mockResolvedValueOnce([{ id: 10, userId: 7 }]);
+
+            const ctx = await repo.loadWriteContext(5, 4, [7, 999]);
+
+            expect(manager.find).toHaveBeenNthCalledWith(1, Users, expect.objectContaining({
+                where: { id: expect.anything(), companyId: 4, isActive: 1 },
+            }));
+            expect(manager.find).toHaveBeenNthCalledWith(2, InventoryByUserHistory, expect.objectContaining({
+                where: { inventoryId: 5 },
+            }));
+            expect(ctx).toEqual({ inventoryId: 5, companyUserIds: new Set([7]), ownHistoryUsers: new Map([[10, 7]]) });
+        });
+
+        it('treats a user past their last day in the company as inactive', async () => {
+            const manager = (inventoryRepoORM as unknown as { manager: { find: jest.Mock } }).manager;
+            manager.find.mockResolvedValueOnce([
+                { id: 7, isActive: 1, lastDayInCompany: new Date('2000-01-01') },
+                { id: 8, isActive: 1, lastDayInCompany: new Date(Date.now() + 86_400_000) },
+                { id: 9, isActive: 1, lastDayInCompany: null },
+            ]);
+
+            const ctx = await repo.loadWriteContext(null, 4, [7, 8, 9]);
+
+            expect(ctx.companyUserIds).toEqual(new Set([8, 9]));
+        });
+
+        it('skips the queries it does not need (create, no users, no company)', async () => {
+            const manager = (inventoryRepoORM as unknown as { manager: { find: jest.Mock } }).manager;
+            const ctx = await repo.loadWriteContext(null, null, [7]);
+            expect(manager.find).not.toHaveBeenCalled();
+            expect(ctx).toEqual({ inventoryId: null, companyUserIds: new Set(), ownHistoryUsers: new Map() });
         });
     });
 
@@ -118,9 +169,9 @@ describe('InventoryRepository (unit) — current simplified version', () => {
     });
 
     describe('updateOneWithHistory', () => {
-        it('calls inventoryRepository.save({ id, ...dto }) and returns saved entity', async () => {
-            const dto = makeUpdateDto({ userId: 11 });
-            const expectedPayload = { id: 5, ...dto };
+        it('saves the payload with the URL id last, so a body id can never win', async () => {
+            const dto = makeUpdateDto({ userId: 11, id: 999 });
+            const expectedPayload = { ...dto, id: 5 };
             const saved = makeInventoryEntity({ id: 5, userId: 11 });
 
             inventoryRepoORM.save.mockResolvedValue(saved);

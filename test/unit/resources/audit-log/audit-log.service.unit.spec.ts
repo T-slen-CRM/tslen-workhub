@@ -12,9 +12,9 @@ describe('AuditLogService', () => {
         const rows = [{ id: 1 }] as AuditLog[];
         repository.findRecent.mockResolvedValue(rows);
 
-        const result = await unit.findRecent();
+        const result = await unit.findRecent({}, 'all');
 
-        expect(repository.findRecent).toHaveBeenCalledWith(30, 1000, {});
+        expect(repository.findRecent).toHaveBeenCalledWith(30, 1000, {}, 'all');
         expect(result).toBe(rows);
     });
 
@@ -23,9 +23,9 @@ describe('AuditLogService', () => {
         const repository = unitRef.get(AuditLogRepository);
         repository.findRecent.mockResolvedValue([]);
 
-        await unit.findRecent({ userIds: [3, 5], resourceTypes: ['Tasks'] });
+        await unit.findRecent({ userIds: [3, 5], resourceTypes: ['Tasks'] }, 2);
 
-        expect(repository.findRecent).toHaveBeenCalledWith(30, 1000, { userIds: [3, 5], resourceTypes: ['Tasks'] });
+        expect(repository.findRecent).toHaveBeenCalledWith(30, 1000, { userIds: [3, 5], resourceTypes: ['Tasks'] }, 2);
     });
 
     describe('findTaskHistory', () => {

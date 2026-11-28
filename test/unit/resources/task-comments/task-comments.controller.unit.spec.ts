@@ -8,6 +8,8 @@ import { TaskComment } from '../../../../src/resources/tasks/entities/task-comme
 import { Tasks } from '../../../../src/resources/tasks/entities/task.entity';
 import { Users } from '../../../../src/resources/users/entities/users.entity';
 import { mockUser } from '../../../shared/users';
+import { Reflector } from '@nestjs/core';
+import { ACCESS_KEY } from '../../../../src/common/access/access.decorators';
 
 describe('TaskCommentsController', () => {
     let controller: TaskCommentsController;
@@ -77,14 +79,42 @@ describe('TaskCommentsController', () => {
             expect(taskNotificationsService.notifyCommented).not.toHaveBeenCalled();
         });
 
-        it('broadcasts the new comment to every connected tasks-socket client, so an open task card updates live', async () => {
+        it('broadcasts the new comment to the task project room only, so an open task card updates live', async () => {
             const created = { id: 1, taskId: 5, userId: 1, content: 'hi' } as TaskComment;
             service.create.mockResolvedValue(created);
-            tasksService.findOneById.mockResolvedValue(null);
+            tasksService.findOneById.mockResolvedValue({ id: 5, projectId: 3 } as Tasks);
+            tasksService.collectTaskRecipients.mockResolvedValue([]);
 
             await controller.create({ taskId: 5, content: 'hi' }, mockUser as unknown as Users);
 
-            expect(tasksGateway.broadcast).toHaveBeenCalledWith(TasksEvents.COMMENT_CREATED, created);
+            expect(tasksGateway.broadcastToProject).toHaveBeenCalledWith(3, TasksEvents.COMMENT_CREATED, created);
+            expect(tasksGateway.broadcastToTaskAudience).not.toHaveBeenCalled();
+        });
+
+        it('broadcasts a comment on a projectless task to the task audience user rooms', async () => {
+            const created = { id: 1, taskId: 5, userId: 1, content: 'hi' } as TaskComment;
+            const task = { id: 5, projectId: null } as Tasks;
+            service.create.mockResolvedValue(created);
+            tasksService.findOneById.mockResolvedValue(task);
+            tasksService.collectTaskRecipients.mockResolvedValue([]);
+
+            await controller.create({ taskId: 5, content: 'hi' }, mockUser as unknown as Users);
+
+            expect(tasksGateway.broadcastToTaskAudience).toHaveBeenCalledWith(task, TasksEvents.COMMENT_CREATED, created);
+            expect(tasksGateway.broadcastToProject).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('access declarations', () => {
+        const reflector = new Reflector();
+
+        it('listing comments needs task read on the queried taskId', () => {
+            expect(reflector.get(ACCESS_KEY, TaskCommentsController.prototype.findAll))
+                .toEqual({ resource: 'task', action: 'read', source: 'query', key: 'taskId' });
+        });
+        it('posting a comment needs task write on the body taskId', () => {
+            expect(reflector.get(ACCESS_KEY, TaskCommentsController.prototype.create))
+                .toEqual({ resource: 'task', action: 'write', source: 'body', key: 'taskId' });
         });
     });
 });

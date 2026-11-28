@@ -155,9 +155,17 @@ export class PostsComponent implements OnInit, OnDestroy, AfterViewChecked {
       post.likes -= 1;
     }
     post.likesOwners = likesOwnerArray.join('|');
+    // Server-side toggle of the caller's like: the staff-only PATCH /posts/:id
+    // would reject regular users, and ignores like fields anyway.
     const updatePost = this.dataService
-      .updateData('/posts/', post.id, post)
-      .subscribe((_r) => {});
+      .patchData(`/posts/${post.id}/like`)
+      .subscribe((r) => {
+        const saved = r.body;
+        if (saved) {
+          post.likes = saved.likes;
+          post.likesOwners = saved.likesOwners;
+        }
+      });
     this.subscription$.add(updatePost);
   }
   addPost(post: IPost) {

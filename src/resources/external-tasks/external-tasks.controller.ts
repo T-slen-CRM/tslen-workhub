@@ -15,8 +15,8 @@ export class ExternalTasksController {
     constructor (private readonly externalTasksService: ExternalTasksService) {}
 
     @Get()
-    findAll (@Query() query: ListExternalTasksQueryDto): Promise<Tasks[]> {
-        return this.externalTasksService.list(query);
+    findAll (@Query() query: ListExternalTasksQueryDto, @User() user: Users): Promise<Tasks[]> {
+        return this.externalTasksService.list(query, user);
     }
 
     @Post()

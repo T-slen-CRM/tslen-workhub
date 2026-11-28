@@ -2,6 +2,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, In, MoreThanOrEqual, Repository } from 'typeorm';
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { AuditLog } from './entities/audit-log.entity';
+import { Users } from '../users/entities/users.entity';
 
 export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
     constructor (
@@ -18,21 +19,48 @@ export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
         await this.auditLogRepository.insert(entries);
     }
 
-    findRecent (
+    /**
+     * Scoped through audit_logs.userId -> users.companyId. 'all' is the
+     * superadmin view; a null company sees nothing (TypeORM drops a null
+     * where-value, which would otherwise match every row).
+     */
+    async findRecent (
         maxAgeDays: number,
         limit: number,
-        filters: { userIds?: number[]; resourceTypes?: string[] } = {}
+        filters: { userIds?: number[]; resourceTypes?: string[] } = {},
+        companyId: number | null | 'all'
     ): Promise<AuditLog[]> {
+        if (companyId === null) {
+            return [];
+        }
         const since = new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000);
-        return this.auditLogRepository.find({
-            where: {
-                createdAt: MoreThanOrEqual(since),
-                ...(filters.userIds && filters.userIds.length > 0 ? { userId: In(filters.userIds) } : {}),
-                ...(filters.resourceTypes && filters.resourceTypes.length > 0 ? { resourceType: In(filters.resourceTypes) } : {}),
-            },
-            order: { createdAt: 'DESC' },
-            take: limit,
-        });
+        const userIds = filters.userIds && filters.userIds.length > 0 ? filters.userIds : undefined;
+        const resourceTypes = filters.resourceTypes && filters.resourceTypes.length > 0 ? filters.resourceTypes : undefined;
+
+        if (companyId === 'all') {
+            return this.auditLogRepository.find({
+                where: {
+                    createdAt: MoreThanOrEqual(since),
+                    ...(userIds ? { userId: In(userIds) } : {}),
+                    ...(resourceTypes ? { resourceType: In(resourceTypes) } : {}),
+                },
+                order: { createdAt: 'DESC' },
+                take: limit,
+            });
+        }
+
+        const query = this.auditLogRepository
+            .createQueryBuilder('al')
+            .innerJoin(Users, 'u', 'u.id = al.userId')
+            .where('al.createdAt >= :since', { since })
+            .andWhere('u.companyId = :companyId', { companyId });
+        if (userIds) {
+            query.andWhere('al.userId IN (:...userIds)', { userIds });
+        }
+        if (resourceTypes) {
+            query.andWhere('al.resourceType IN (:...resourceTypes)', { resourceTypes });
+        }
+        return query.orderBy('al.createdAt', 'DESC').limit(limit).getMany();
     }
 
     // A row's top-level resourceType/resourceId only capture the first

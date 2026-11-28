@@ -158,4 +158,35 @@ describe('checkUserUpdatePolicy', () => {
     it('persists a genuine email change in canonical (trimmed, lower-cased) form', () => {
         expect(allowedUpdate(checkUserUpdatePolicy(plainUser, plainUser, { email: '  NEW@X.Com ' }))).toEqual({ email: 'new@x.com' });
     });
+
+    it('denies granting the superadmin role to another user', () => {
+        expectDenied(checkUserUpdatePolicy(admin, colleague, { role: Role.Superadmin }));
+    });
+
+    it('denies an admin granting themselves the superadmin role', () => {
+        expectDenied(checkUserUpdatePolicy(admin, admin, { role: Role.Superadmin }));
+    });
+
+    it('allows a superadmin to re-save their own profile with the unchanged superadmin role', () => {
+        const superadmin: PolicyUser = { id: 7, role: Role.Superadmin, companyId: 10, email: 'super@example.com' };
+        expect(allowedUpdate(checkUserUpdatePolicy(superadmin, superadmin, { role: Role.Superadmin, firstName: 'x' })))
+            .toEqual({ firstName: 'x' });
+    });
+
+    describe('superadmin targets', () => {
+        const superadmin: PolicyUser = { id: 7, role: Role.Superadmin, companyId: 10, email: 'super@example.com' };
+
+        it('denies a same-company admin modifying a superadmin', () => {
+            expectDenied(checkUserUpdatePolicy(admin, superadmin, { role: Role.User }));
+            expectDenied(checkUserUpdatePolicy(admin, superadmin, { isActive: 0 }));
+        });
+
+        it('denies a same-company manager modifying a superadmin', () => {
+            expectDenied(checkUserUpdatePolicy(manager, superadmin, { isActive: 0 }));
+        });
+
+        it('still allows a superadmin to edit their own profile', () => {
+            expect(allowedUpdate(checkUserUpdatePolicy(superadmin, superadmin, { firstName: 'x' }))).toEqual({ firstName: 'x' });
+        });
+    });
 });

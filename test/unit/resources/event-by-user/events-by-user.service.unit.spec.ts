@@ -29,7 +29,7 @@ describe('EventsByUserService', () => {
         mailService = unitRef.get(MailService);
         configService = unitRef.get(ConfigService);
         unitRef.get(CryptoService).encrypt.mockResolvedValue('generated-secret-token');
-        configService.get.mockReturnValue('https://crm.t-slen.com');
+        configService.get.mockReturnValue('https://example.com');
     });
 
     const originalTokenKeyEnv = process.env.MEETING_LINK_TOKEN_KEY;
@@ -131,7 +131,7 @@ describe('EventsByUserService', () => {
                 to: ['Test'],
                 template: './tslen-meet-invite.hbs',
                 context: expect.objectContaining({
-                    joinUrl: 'https://crm.t-slen.com/meet/plaintext-token',
+                    joinUrl: 'https://example.com/meet/plaintext-token',
                     googleCalendarLink: expect.stringContaining('https://calendar.google.com/calendar/render?'),
                 }),
             }));
@@ -259,7 +259,7 @@ describe('EventsByUserService', () => {
                 to: ['a@example.com'],
                 template: './tslen-meet-rescheduled.hbs',
                 context: expect.objectContaining({
-                    joinUrl: 'https://crm.t-slen.com/meet/plaintext-token',
+                    joinUrl: 'https://example.com/meet/plaintext-token',
                     googleCalendarLink: expect.stringContaining('https://calendar.google.com/calendar/render?'),
                 }),
             }));

@@ -117,7 +117,7 @@ describe('GoogleService', () => {
         it('uses CALLBACK_URL from config as the redirect URI, not redirect_uris[0] from the credentials file', () => {
             const configValues: Record<string, string> = {
                 GOOGLE_CREDENTIALS_PATH: 'mock/google_credentials.json',
-                CALLBACK_URL: 'https://crm.t-slen.com/api/v1/auth/google-callback',
+                CALLBACK_URL: 'https://example.com/api/v1/auth/google-callback',
                 GOOGLE_SCOPES_API: 'scope1,scope2',
             };
             const freshConfigService = {
@@ -142,7 +142,7 @@ describe('GoogleService', () => {
             expect(OAuth2Client).toHaveBeenCalledWith(
                 'client-id',
                 'client-secret',
-                'https://crm.t-slen.com/api/v1/auth/google-callback',
+                'https://example.com/api/v1/auth/google-callback',
             );
         });
     });

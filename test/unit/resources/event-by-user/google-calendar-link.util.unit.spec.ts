@@ -17,7 +17,7 @@ describe('buildGoogleCalendarLink', () => {
     }
 
     it('builds a Google Calendar "render" template link with floating (no-timezone) dates matching the stored wall-clock digits', () => {
-        const link = buildGoogleCalendarLink(makeEvent(), 'https://crm.t-slen.com/meet/plaintext-token');
+        const link = buildGoogleCalendarLink(makeEvent(), 'https://example.com/meet/plaintext-token');
 
         expect(link).toContain('https://calendar.google.com/calendar/render?');
         expect(link).toContain('action=TEMPLATE');
@@ -31,15 +31,15 @@ describe('buildGoogleCalendarLink', () => {
     });
 
     it('includes the join link in both the details and location fields', () => {
-        const link = buildGoogleCalendarLink(makeEvent(), 'https://crm.t-slen.com/meet/plaintext-token');
+        const link = buildGoogleCalendarLink(makeEvent(), 'https://example.com/meet/plaintext-token');
         const params = new URL(link).searchParams;
 
-        expect(params.get('details')).toContain('https://crm.t-slen.com/meet/plaintext-token');
-        expect(params.get('location')).toBe('https://crm.t-slen.com/meet/plaintext-token');
+        expect(params.get('details')).toContain('https://example.com/meet/plaintext-token');
+        expect(params.get('location')).toBe('https://example.com/meet/plaintext-token');
     });
 
     it('falls back to a generic title when the event has none', () => {
-        const link = buildGoogleCalendarLink(makeEvent({ title: null }), 'https://crm.t-slen.com/meet/plaintext-token');
+        const link = buildGoogleCalendarLink(makeEvent({ title: null }), 'https://example.com/meet/plaintext-token');
         const params = new URL(link).searchParams;
 
         expect(params.get('text')).toBe('T-slen meeting');

@@ -30,7 +30,7 @@ describe('EventsByUserCron', () => {
             markReminderSent: jest.fn().mockResolvedValue(undefined),
         };
         mailService = { sendMail: jest.fn().mockResolvedValue(undefined) };
-        configService = { get: jest.fn().mockReturnValue('https://crm.t-slen.com') };
+        configService = { get: jest.fn().mockReturnValue('https://example.com') };
         errorService = { aggregateError: jest.fn().mockResolvedValue(undefined) };
         cron = new EventsByUserCron(
             repository as unknown as EventsByUserRepository,
@@ -62,7 +62,7 @@ describe('EventsByUserCron', () => {
             to: ['a@example.com'],
             template: './tslen-meet-reminder.hbs',
             context: expect.objectContaining({
-                joinUrl: 'https://crm.t-slen.com/meet/plaintext-token',
+                joinUrl: 'https://example.com/meet/plaintext-token',
                 googleCalendarLink: expect.stringContaining('https://calendar.google.com/calendar/render?'),
             }),
         }));

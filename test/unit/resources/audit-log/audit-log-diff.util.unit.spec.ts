@@ -75,7 +75,7 @@ describe('computeFieldDiff', () => {
 describe('collapseRelationPairs', () => {
     it('merges a delete+insert pair on TaskUserAssignmentRelation into one synthetic assignee change on the parent Tasks entity', () => {
         const changes: AuditEntityChange[] = [
-            { entityName: 'TaskUserAssignmentRelation', entityId: 101, action: 'delete', fields: [{ field: 'taskId', from: 42 }, { field: 'userId', from: 7, fromLabel: 'Oleh Teslenko' }] },
+            { entityName: 'TaskUserAssignmentRelation', entityId: 101, action: 'delete', fields: [{ field: 'taskId', from: 42 }, { field: 'userId', from: 7, fromLabel: 'Test User' }] },
             { entityName: 'TaskUserAssignmentRelation', entityId: 108, action: 'insert', fields: [{ field: 'taskId', to: 42 }, { field: 'userId', to: 12, toLabel: 'John Smith' }] },
         ];
 
@@ -83,7 +83,7 @@ describe('collapseRelationPairs', () => {
 
         expect(result).toEqual([
             { entityName: 'Tasks', entityId: 42, action: 'update', fields: [
-                { field: 'assignee', from: 7, fromLabel: 'Oleh Teslenko', to: 12, toLabel: 'John Smith' },
+                { field: 'assignee', from: 7, fromLabel: 'Test User', to: 12, toLabel: 'John Smith' },
             ] },
         ]);
     });
@@ -100,11 +100,11 @@ describe('collapseRelationPairs', () => {
 
     it('a delete with no matching insert reads as unassigned (no "to")', () => {
         const changes: AuditEntityChange[] = [
-            { entityName: 'TaskUserAssignmentRelation', entityId: 101, action: 'delete', fields: [{ field: 'taskId', from: 42 }, { field: 'userId', from: 7, fromLabel: 'Oleh Teslenko' }] },
+            { entityName: 'TaskUserAssignmentRelation', entityId: 101, action: 'delete', fields: [{ field: 'taskId', from: 42 }, { field: 'userId', from: 7, fromLabel: 'Test User' }] },
         ];
 
         expect(collapseRelationPairs(changes)).toEqual([
-            { entityName: 'Tasks', entityId: 42, action: 'update', fields: [{ field: 'assignee', from: 7, fromLabel: 'Oleh Teslenko' }] },
+            { entityName: 'Tasks', entityId: 42, action: 'update', fields: [{ field: 'assignee', from: 7, fromLabel: 'Test User' }] },
         ]);
     });
 

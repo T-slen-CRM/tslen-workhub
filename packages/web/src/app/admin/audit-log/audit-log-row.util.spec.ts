@@ -27,11 +27,11 @@ describe('flattenAuditLogRows', () => {
             }],
         }];
 
-        const rows = flattenAuditLogRows(logs, new Map([[6, 'Oleh Teslenko']]));
+        const rows = flattenAuditLogRows(logs, new Map([[6, 'Test User']]));
 
         expect(rows).toEqual([
-            { logId: 1, createdAt: baseLog.createdAt, userId: 6, userName: 'Oleh Teslenko', ip: '1.2.3.4', userAgent: null, method: 'PATCH', resourceType: 'Tasks', resourceId: '16', statusCode: 200, entityName: 'Tasks', field: 'title', oldValue: 'NEW TASK', newValue: 'NEW TASK 1 1' },
-            { logId: 1, createdAt: baseLog.createdAt, userId: 6, userName: 'Oleh Teslenko', ip: '1.2.3.4', userAgent: null, method: 'PATCH', resourceType: 'Tasks', resourceId: '16', statusCode: 200, entityName: 'Tasks', field: 'description', oldValue: 'old', newValue: 'new' },
+            { logId: 1, createdAt: baseLog.createdAt, userId: 6, userName: 'Test User', ip: '1.2.3.4', userAgent: null, method: 'PATCH', resourceType: 'Tasks', resourceId: '16', statusCode: 200, entityName: 'Tasks', field: 'title', oldValue: 'NEW TASK', newValue: 'NEW TASK 1 1' },
+            { logId: 1, createdAt: baseLog.createdAt, userId: 6, userName: 'Test User', ip: '1.2.3.4', userAgent: null, method: 'PATCH', resourceType: 'Tasks', resourceId: '16', statusCode: 200, entityName: 'Tasks', field: 'description', oldValue: 'old', newValue: 'new' },
         ]);
     });
 
@@ -124,7 +124,7 @@ describe('flattenAuditLogRows', () => {
     it('falls back to the raw userId (as a string) when no name is found in the map', () => {
         const logs: IAuditLog[] = [{ ...baseLog, id: 1, userId: 99, changes: null }];
 
-        const rows = flattenAuditLogRows(logs, new Map([[6, 'Oleh Teslenko']]));
+        const rows = flattenAuditLogRows(logs, new Map([[6, 'Test User']]));
 
         expect(rows[0].userName).toBe('99');
     });

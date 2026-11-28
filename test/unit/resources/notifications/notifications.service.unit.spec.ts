@@ -37,17 +37,17 @@ describe('NotificationsService', () => {
         });
 
         it('creates a notification with a deep link when one is given', async () => {
-            const created = { id: 2, userId: 7, title: 'Assigned', message: 'hi', isRead: 0, link: 'https://crm.t-slen.com/pages/tasks-list/3' } as Notification;
+            const created = { id: 2, userId: 7, title: 'Assigned', message: 'hi', isRead: 0, link: 'https://example.com/pages/tasks-list/3' } as Notification;
             repository.create.mockResolvedValue(created);
 
-            const result = await service.createForUser(7, 'Assigned', 'hi', 'https://crm.t-slen.com/pages/tasks-list/3');
+            const result = await service.createForUser(7, 'Assigned', 'hi', 'https://example.com/pages/tasks-list/3');
 
             expect(repository.create).toHaveBeenCalledWith({
                 userId: 7,
                 title: 'Assigned',
                 message: 'hi',
                 isRead: 0,
-                link: 'https://crm.t-slen.com/pages/tasks-list/3',
+                link: 'https://example.com/pages/tasks-list/3',
             });
             expect(result).toBe(created);
         });

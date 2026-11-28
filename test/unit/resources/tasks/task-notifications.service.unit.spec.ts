@@ -26,7 +26,7 @@ describe('TaskNotificationsService', () => {
         mailService = unitRef.get(MailService);
         liveKitGateway = unitRef.get(LiveKitGateway);
         configService = unitRef.get(ConfigService);
-        configService.get.mockReturnValue('https://crm.t-slen.com');
+        configService.get.mockReturnValue('https://example.com');
         notificationsService.createForUser.mockResolvedValue({ id: 99 } as Notification);
     });
 
@@ -35,7 +35,7 @@ describe('TaskNotificationsService', () => {
             await service.notifyAssigned(task, [assignee], actor);
 
             expect(notificationsService.createForUser).toHaveBeenCalledWith(
-                2, 'You were assigned a task', 'Ann Actor assigned you to "Ship it"', 'https://crm.t-slen.com/pages/tasks-list/3',
+                2, 'You were assigned a task', 'Ann Actor assigned you to "Ship it"', 'https://example.com/pages/tasks-list/3',
             );
             expect(liveKitGateway.notifyUser).toHaveBeenCalledWith(2, { id: 99 });
             expect(mailService.sendMail).toHaveBeenCalledWith(expect.objectContaining({

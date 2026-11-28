@@ -202,7 +202,7 @@ describe('NotificationBellComponent', () => {
 
   describe('deep-linking', () => {
     it('navigates to the notification link and does not open the dialog when a link is present', () => {
-      const notification = { id: 1, title: 't', message: 'm', isRead: 1, link: 'https://crm.t-slen.com/pages/tasks-list/3' };
+      const notification = { id: 1, title: 't', message: 'm', isRead: 1, link: 'https://example.com/pages/tasks-list/3' };
 
       component.openNotification(notification as any);
 

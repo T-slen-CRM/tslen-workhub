@@ -47,3 +47,21 @@ _Avoid_: Participant, collaborator
 **Job position**:
 A title from one Company's own list of positions, held by users of that Company only.
 _Avoid_: Role (that word means the access role), title
+
+### How people talk
+
+**Direct chat**:
+The private message thread between exactly two users of one Company.
+_Avoid_: Chat room, room, conversation
+
+**Call**:
+A live audio/video session between exactly two users of one Company, started from the app.
+_Avoid_: Room, 1:1 meeting
+
+**Call invite**:
+One user's request to start a Call with another; it is pending until the callee accepts, rejects or lets it expire.
+_Avoid_: Ring, incoming call (that is the callee's view of it)
+
+**Meeting**:
+A live audio/video session reached through a meeting link, open to its host, the attendees of its event and anyone holding the link.
+_Avoid_: Room, call

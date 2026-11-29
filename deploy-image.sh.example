@@ -49,7 +49,15 @@ else
     exit 1
 fi
 
-docker pull "${IMAGE}"
+# A pull can stall mid-extraction without erroring (seen in production: no
+# progress for 40+ minutes). Bound it and retry once; if it still fails,
+# exit before touching the running container, so the site keeps serving.
+PULL_TIMEOUT="${PULL_TIMEOUT:-600}"
+pull_image() { timeout "${PULL_TIMEOUT}" docker pull "${IMAGE}"; }
+if ! pull_image; then
+    echo "docker pull failed or timed out after ${PULL_TIMEOUT}s, retrying once" >&2
+    pull_image
+fi
 docker rm -f "${CONTAINER_NAME}" 2>/dev/null || true
 
 docker run -d \
@@ -61,3 +69,8 @@ docker run -d \
     -v "./upload:/app/upload" \
     -v "./credentials:/app/credentials" \
     "${IMAGE}"
+
+# Each deploy re-tags :latest, leaving the previous image untagged. Remove
+# those (never the image the new container runs) so they don't pile up -
+# they had reached 28 images / ~44 GB on the server.
+docker image prune -f >/dev/null || true

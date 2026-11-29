@@ -27,6 +27,7 @@ jobs:
   build:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -79,6 +80,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # A stalled `docker pull` on the server once kept this job open for 40+
+    # minutes with no output. Healthy deploys take ~1-2 minutes; fail fast
+    # instead so a stuck run is visible and can simply be re-run.
+    timeout-minutes: 10
     steps:
       - name: Deploy to production over SSH
         env:
@@ -94,4 +99,9 @@ jobs:
           # (authorized_keys' command="...") that runs the actual
           # docker pull + restart sequence - whatever's passed here is
           # ignored server-side, this just establishes the session.
-          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" true
+          # Keep-alives so a dead connection errors out rather than hanging.
+          ssh -i ~/.ssh/deploy_key \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=4 \
+            "$DEPLOY_USER@$DEPLOY_HOST" true

@@ -9,8 +9,6 @@ import {
 } from '@nestjs/websockets';
 
 import { Server, Socket } from 'socket.io';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
 import { TasksService } from '../tasks.service';
 import { UpdateTaskDto } from '../dto/update-task.dto';
 import { CreateTaskDto } from '../dto/create-task.dto';
@@ -22,6 +20,7 @@ import { Role } from '@tslen-workhub/shared';
 import { AuditLogWsInterceptor } from '../../../common/interceptors/audit-log-ws.interceptor';
 import { AuthGuard } from '../../auth/guards/auth.guard';
 import { CallerService } from '../../../common/access/caller.service';
+import { SocketAuthenticator } from '../../../common/access/socket-authenticator.service';
 import { UserAccessNotifier } from '../../../common/access/user-access-notifier.service';
 import { Interval } from '@nestjs/schedule';
 import { AccessEvaluator } from '../../../common/access/access-evaluator.service';
@@ -63,9 +62,6 @@ function toWsException (error: unknown): unknown {
     return error;
 }
 
-/** Thrown inside handleConnection for a rejected token / inactive user, as opposed to an infrastructure failure. */
-class HandshakeAuthError extends Error {}
-
 // AuthGuard is registered globally (APP_GUARD in AuthModule), but Nest's
 // global guards only reach HTTP controllers, not WebSocket
 // @SubscribeMessage handlers - confirmed live (see this gateway's history):
@@ -98,8 +94,7 @@ export class TasksGateway implements OnGatewayConnection, OnModuleInit {
       private callerService: CallerService,
       private accessEvaluator: AccessEvaluator,
       private taskProjectRepository: TaskProjectRepository,
-      private jwtService: JwtService,
-      private configService: ConfigService,
+      private socketAuthenticator: SocketAuthenticator,
       private userAccessNotifier: UserAccessNotifier,
   ) {}
 
@@ -172,33 +167,12 @@ export class TasksGateway implements OnGatewayConnection, OnModuleInit {
    */
   async handleConnection (client: TasksSocket): Promise<void> {
       try {
-          const token = client.handshake?.auth?.['token'];
-          if (typeof token !== 'string' || !token) {
-              throw new HandshakeAuthError();
-          }
-          let payload: { user?: { id?: unknown } };
-          try {
-              payload = await this.jwtService.verifyAsync(token, { secret: this.configService.get('JWT_SECRET') });
-          } catch {
-              throw new HandshakeAuthError();
-          }
-          const caller = await this.callerService.load(Number(payload?.user?.id));
-          if (!caller) {
-              throw new HandshakeAuthError();
-          }
+          const caller = await this.socketAuthenticator.authenticate(client);
           const projectIds = await this.taskProjectRepository.findAccessibleProjectIds(caller);
           await client.join([...projectIds.map(projectRoom), userRoom(caller.id)]);
           client.data.callerId = caller.id;
       } catch (error) {
-          try {
-              if (error instanceof HandshakeAuthError) {
-                  client.emit('auth_error', { reason: 'unauthorized' });
-              } else {
-                  client.emit('connect_failed', { reason: 'server_error' });
-              }
-          } finally {
-              client.disconnect(true);
-          }
+          this.socketAuthenticator.reject(client, error);
       }
   }
 

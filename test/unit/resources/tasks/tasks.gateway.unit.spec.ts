@@ -15,6 +15,7 @@ import { AuditLogBufferService } from '../../../../src/resources/audit-log/audit
 import { AuthGuard } from '../../../../src/resources/auth/guards/auth.guard';
 import { UserAccessNotifier } from '../../../../src/common/access/user-access-notifier.service';
 import { CallerService } from '../../../../src/common/access/caller.service';
+import { SocketAuthenticator } from '../../../../src/common/access/socket-authenticator.service';
 import { AccessEvaluator } from '../../../../src/common/access/access-evaluator.service';
 import { Caller } from '../../../../src/common/access/access.types';
 import { TaskProjectRepository } from '../../../../src/resources/task-project/task-project.repository';
@@ -63,6 +64,7 @@ describe('TasksGateway', () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 TasksGateway,
+                SocketAuthenticator,
                 { provide: JwtService, useValue: { verifyAsync: jest.fn() } },
                 { provide: ConfigService, useValue: { get: jest.fn(() => 'secret') } },
                 {

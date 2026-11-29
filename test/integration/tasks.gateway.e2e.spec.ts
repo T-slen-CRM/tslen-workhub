@@ -17,6 +17,7 @@ import { ErrorService } from '../../src/common/services/error/error.service';
 import { AuditLogBufferService } from '../../src/resources/audit-log/audit-log-buffer.service';
 import { TaskProjectRepository } from '../../src/resources/task-project/task-project.repository';
 import { CallerService } from '../../src/common/access/caller.service';
+import { SocketAuthenticator } from '../../src/common/access/socket-authenticator.service';
 import { UserAccessNotifier } from '../../src/common/access/user-access-notifier.service';
 import { AccessEvaluator } from '../../src/common/access/access-evaluator.service';
 
@@ -25,6 +26,7 @@ async function createNestApp (): Promise<INestApplication> {
         providers: [
             TasksGateway,
             TasksService,
+            SocketAuthenticator,
             JwtService,
             {
                 provide: TasksRepository,

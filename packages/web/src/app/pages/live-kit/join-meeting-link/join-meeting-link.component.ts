@@ -47,7 +47,9 @@ export class JoinMeetingLinkComponent implements OnInit {
     }
     this.joinError.set(false);
     const participantName = this.hostDisplayName();
-    this.dataService.sendToken('/api/token', { roomName, participantName }).subscribe({
+    // linkToken proves this logged-in user holds the shared link: the server
+    // only admits the event's host/attendees on roomName alone.
+    this.dataService.sendToken('/api/token', { roomName, participantName, linkToken: this.token() }).subscribe({
       next: (tokenResult) => {
         this.activeMeetingCall.start({
           livekitToken: tokenResult.token,

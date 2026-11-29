@@ -7,6 +7,7 @@ import { Users } from '../users/entities/users.entity';
 import { CreateMeetingLinkDto } from './dto/create-meeting-link.dto';
 import { generateApiToken as generateOpaqueToken, hashApiToken as hashOpaqueToken } from '../api-tokens/utils/hash-token';
 import { decryptToken, encryptToken } from './utils/token-cipher';
+import { isMeetingLinkUsable } from './utils/meeting-link-validity';
 
 @Injectable()
 export class MeetingLinksService extends BaseAbstractService<MeetingLink> {
@@ -73,7 +74,7 @@ export class MeetingLinksService extends BaseAbstractService<MeetingLink> {
         if (!link) {
             throw new NotFoundException('Meeting link not found');
         }
-        if (link.revokedAt || (link.expiresAt && link.expiresAt.getTime() < Date.now())) {
+        if (!isMeetingLinkUsable(link)) {
             throw new GoneException('Meeting link is no longer valid');
         }
         return link;

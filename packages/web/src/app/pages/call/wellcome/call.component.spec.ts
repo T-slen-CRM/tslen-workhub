@@ -6,6 +6,8 @@ import { CallComponent } from './call.component';
 import { PictureInPictureHandles } from '../../live-kit/picture-in-picture.service';
 import { AuthenticationService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
+import { ToastrService } from 'ngx-toastr';
+import { of, throwError } from 'rxjs';
 
 type FakeRoom = ReturnType<typeof createFakeRoom>;
 
@@ -52,18 +54,24 @@ type DataReceivedHandler = (payload: Uint8Array, participant?: { name?: string; 
 
 describe('CallComponent', () => {
   let component: CallComponent;
+  let fixture: ReturnType<typeof TestBed.createComponent<CallComponent>>;
+  let dataService: { sendToken: jasmine.Spy };
+  let toastrSpy: jasmine.SpyObj<ToastrService>;
 
   beforeEach(() => {
+    dataService = { sendToken: jasmine.createSpy('sendToken') };
+    toastrSpy = jasmine.createSpyObj('ToastrService', ['warning']);
     TestBed.configureTestingModule({
       imports: [CallComponent, TranslateModule.forRoot()],
       providers: [
         { provide: AuthenticationService, useValue: { authDataSignal: () => ({ id: 1, firstName: 'A', lastName: 'B' }) } },
-        { provide: DataService, useValue: {} },
+        { provide: DataService, useValue: dataService },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+        { provide: ToastrService, useValue: toastrSpy },
       ],
     });
 
-    const fixture = TestBed.createComponent(CallComponent);
+    fixture = TestBed.createComponent(CallComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('callerId', 5);
     // calleeId is left at its default (null) on purpose.
@@ -88,6 +96,52 @@ describe('CallComponent', () => {
     component.ngOnInit();
 
     expect(joinRoomSpy).not.toHaveBeenCalled();
+  });
+
+  describe('joining the Call room', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('calleeId', 2);
+    });
+
+    it('does not join without the server-made room name', () => {
+      spyOn(console, 'warn');
+      const joinRoomSpy = spyOn(component, 'joinRoom');
+
+      component.ngOnInit();
+
+      expect(joinRoomSpy).not.toHaveBeenCalled();
+    });
+
+    it('joins the room the server made instead of building one from the participant ids', () => {
+      fixture.componentRef.setInput('roomName', 'call-123e4567');
+      const joinRoomSpy = spyOn(component, 'joinRoom').and.resolveTo(undefined);
+
+      component.ngOnInit();
+
+      expect(joinRoomSpy).toHaveBeenCalled();
+      expect(component.roomForm.value.roomName).toBe('call-123e4567');
+    });
+
+    it('requests the LiveKit token for that room', async () => {
+      dataService.sendToken.and.returnValue(of({ token: 'lk-jwt' }));
+
+      const token = await component.getToken('call-123e4567', 'A-B');
+
+      expect(token).toBe('lk-jwt');
+      expect(dataService.sendToken).toHaveBeenCalledWith('/api/token', { roomName: 'call-123e4567', participantName: 'A-B' });
+    });
+
+    it('tells the user and leaves when the server refuses the token', async () => {
+      spyOn(component, 'playSound');
+      dataService.sendToken.and.returnValue(throwError(() => ({ status: 403 })));
+      const leaveSpy = spyOn(component, 'leaveRoom').and.resolveTo(undefined);
+      component.roomForm.patchValue({ roomName: 'call-123e4567', participantName: 'A-B' });
+
+      await component.joinRoom();
+
+      expect(toastrSpy.warning).toHaveBeenCalled();
+      expect(leaveSpy).toHaveBeenCalled();
+    });
   });
 
   it('popOutToPictureInPicture opens the PiP window with handles bound to this call', () => {

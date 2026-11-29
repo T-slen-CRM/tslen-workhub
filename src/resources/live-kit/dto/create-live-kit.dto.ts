@@ -1,4 +1,4 @@
-import { IsDefined, IsOptional } from 'class-validator';
+import { IsDefined, IsOptional, IsString } from 'class-validator';
 
 export class CreateLiveKitDto {
 
@@ -11,4 +11,9 @@ export class CreateLiveKitDto {
   @IsOptional()
       participantName?: string;
 
+  // The plaintext meeting-link token, sent by a logged-in user joining via
+  // /meet/:token: holding the link is enough to join its Meeting.
+  @IsOptional()
+  @IsString()
+      linkToken?: string;
 }

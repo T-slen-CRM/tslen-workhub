@@ -2,166 +2,164 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { APP_GUARD, Reflector } from '@nestjs/core';
-import * as io from 'socket.io-client';
+import { Role } from '@tslen-workhub/shared';
+import { io, Socket } from 'socket.io-client';
 import { LiveKitGateway, LiveKitEvents } from '../../src/resources/live-kit/gateway/live-kit.gateway';
+import { SocketAuthenticator } from '../../src/common/access/socket-authenticator.service';
+import { CallerService } from '../../src/common/access/caller.service';
+import { Caller } from '../../src/common/access/access.types';
+import { UsersRepository } from '../../src/resources/users/users.repository';
+import { CallRegistry } from '../../src/resources/live-kit/call-registry.service';
+import { UserAccessNotifier } from '../../src/common/access/user-access-notifier.service';
+
+const PORT = 3010;
+
+/** Users by id; the fake JWT for user N is the string `token-N`. */
+const callers = new Map<number, Caller>([
+    [1, { id: 1, role: Role.User, companyId: 1, email: 'one@example.com' }],
+    [2, { id: 2, role: Role.User, companyId: 1, email: 'two@example.com' }],
+    [3, { id: 3, role: Role.User, companyId: 2, email: 'three@example.com' }],
+]);
 
 describe('LiveKitGateway (e2e)', () => {
     let app: INestApplication;
-    let socket1: ReturnType<typeof io.connect>;
-    let socket2: ReturnType<typeof io.connect>;
+    let gateway: LiveKitGateway;
+    const sockets: Socket[] = [];
 
     beforeAll(async () => {
         const moduleFixture: TestingModule = await Test.createTestingModule({
             providers: [
                 LiveKitGateway,
+                SocketAuthenticator,
+                CallRegistry,
+                UserAccessNotifier,
+                {
+                    provide: UsersRepository,
+                    useValue: {
+                        findOneByCondition: jest.fn(async ({ where }: { where: { id: number } }) => (
+                            { id: where.id, firstName: `First${where.id}`, lastName: `Last${where.id}`, avatar: null }
+                        )),
+                    },
+                },
                 {
                     provide: JwtService,
                     useValue: {
-                        verify: jest.fn().mockReturnValue({ userId: 'test-user' }),
+                        verifyAsync: jest.fn(async (token: string) => {
+                            const match = /^token-(\d+)$/.exec(token);
+                            if (!match) {
+                                throw new Error('invalid signature');
+                            }
+                            return { user: { id: Number(match[1]) } };
+                        }),
                     },
                 },
-                {
-                    provide: ConfigService,
-                    useValue: {
-                        get: jest.fn().mockReturnValue('secret'),
-                    },
-                },
-                {
-                    provide: Reflector,
-                    useValue: {
-                        getAllAndOverride: jest.fn().mockReturnValue(true), // AuthGuard access allowed
-                    },
-                },
-                {
-                    provide: APP_GUARD,
-                    useValue: {
-                        canActivate: jest.fn().mockReturnValue(true),
-                    },
-                },
+                { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue('secret') } },
+                { provide: CallerService, useValue: { load: jest.fn(async (id: number) => callers.get(id) ?? null) } },
             ],
         }).compile();
 
         app = moduleFixture.createNestApplication();
         await app.init();
-        await app.listen(3010);
+        await app.listen(PORT);
+        gateway = app.get(LiveKitGateway);
     });
 
     afterEach(() => {
-        if (socket1?.connected) socket1.disconnect();
-        if (socket2?.connected) socket2.disconnect();
+        sockets.splice(0).forEach((s) => s.connected && s.disconnect());
     });
 
     afterAll(async () => {
         await app.close();
     });
 
-    // Production always sends numeric userIds (the Users entity's numeric `id` — see
-    // live-kitWebSocket.service.ts's `{ userId: authData.id }`). LiveKitGateway.register()
-    // coerces its registration key with Number(...), so these fixtures use numeric ids
-    // throughout to match real client behavior.
-    const createSocket = (userId: number) =>
-        io.connect('http://localhost:3010/live-kit', {
-            transports: ['websocket'],
-            forceNew: true,
-            query: { userId: String(userId) },
-        });
+    const connect = (auth: Record<string, unknown>, query: Record<string, string> = {}): Socket => {
+        const s = io(`http://localhost:${PORT}/live-kit`, { transports: ['websocket'], forceNew: true, auth, query });
+        sockets.push(s);
+        return s;
+    };
 
-    it('should connect and register two users, then emit online users', (done) => {
-        socket1 = createSocket(1);
-        socket2 = createSocket(2);
-
-        let received1 = false;
-        let received2 = false;
-
-        const checkDone = () => {
-            if (received1 && received2) {
-                done();
+    /** Resolves with the first online_users list that satisfies `until`. */
+    const presence = (s: Socket, until: (users: number[]) => boolean): Promise<number[]> => new Promise((resolve) => {
+        const handler = (msg: string) => {
+            const { users } = JSON.parse(msg) as { users: number[] };
+            if (until(users)) {
+                s.off(LiveKitEvents.ONLINE_USERS, handler);
+                resolve(users);
             }
         };
-
-        const handler1 = (msg: string) => {
-            const parsed = JSON.parse(msg);
-            if (parsed.users.includes(1) && parsed.users.includes(2)) {
-                received1 = true;
-                socket1.off(LiveKitEvents.ONLINE_USERS, handler1);
-                checkDone();
-            }
-        };
-        const handler2 = (msg: string) => {
-            const parsed = JSON.parse(msg);
-            if (parsed.users.includes(1) && parsed.users.includes(2)) {
-                received2 = true;
-                socket2.off(LiveKitEvents.ONLINE_USERS, handler2);
-                checkDone();
-            }
-        };
-        socket1.on('connect', () => {
-            socket1.on(LiveKitEvents.ONLINE_USERS, handler1);
-            socket1.emit(LiveKitEvents.REGISTER, { userId: 1 });
-        });
-        socket2.on('connect', () => {
-            socket2.on(LiveKitEvents.ONLINE_USERS, handler2);
-            socket2.emit(LiveKitEvents.REGISTER, { userId: 2 });
-        });
+        s.on(LiveKitEvents.ONLINE_USERS, handler);
     });
 
-    it('should emit an incoming_call to callee', (done) => {
-        socket1 = createSocket(10);
-        socket2 = createSocket(20);
-
-        socket1.on('connect', () => {
-            socket1.emit(LiveKitEvents.REGISTER, { userId: 10 });
-        });
-
-        socket2.on('connect', () => {
-            socket2.emit(LiveKitEvents.REGISTER, { userId: 20 });
-
-            setTimeout(() => {
-                socket1.emit(LiveKitEvents.INCOMING_CALL, {
-                    calleeId: 20,
-                    callerId: 10,
-                    callerName: 'John',
-                    callerLastName: 'Doe',
-                    img: 'img-url',
-                });
-            }, 200);
-        });
-        socket2.on(LiveKitEvents.INCOMING_CALL, (payload) => {
-            expect(payload).toEqual({
-                callerId: 10,
-                callerName: 'John',
-                callerLastName: 'Doe',
-                calleeId: 20,
-                img: 'img-url',
-            });
-            done();
-        });
+    it('refuses a socket without a valid token with auth_error, even if it names a user in the query', async () => {
+        const s = connect({}, { userId: '1' });
+        await expect(new Promise((resolve) => s.on('auth_error', resolve))).resolves.toEqual({ reason: 'unauthorized' });
+        expect(gateway.isOnline(1)).toBe(false);
     });
-    it('should emit call_accepted back to caller', (done) => {
-        socket1 = createSocket(10);
-        socket2 = createSocket(20);
 
-        socket1.on('connect', () => {
-            socket1.emit(LiveKitEvents.REGISTER, { userId: 10 });
-        });
+    it('sends each Company only its own online users', async () => {
+        const one = connect({ token: 'token-1' });
+        const two = connect({ token: 'token-2' });
+        const three = connect({ token: 'token-3' });
 
-        socket2.on('connect', () => {
-            socket2.emit(LiveKitEvents.REGISTER, { userId: 20 });
+        const [seenByOne, seenByThree] = await Promise.all([
+            presence(one, (users) => users.includes(1) && users.includes(2)),
+            presence(three, (users) => users.includes(3)),
+        ]);
 
-            setTimeout(() => {
-                socket2.emit(LiveKitEvents.CALL_ACCEPTED, {
-                    callerId: 10,
-                    calleeId: 20,
-                });
-            }, 200);
-        });
-        socket1.on(LiveKitEvents.CALL_ACCEPTED, (payload) => {
-            expect(payload).toEqual({
-                callerId: 10,
-                calleeId: 20,
-            });
-            done();
-        });
+        expect(seenByOne.sort()).toEqual([1, 2]);
+        expect(seenByThree).toEqual([3]);
+        expect(two.connected).toBe(true);
+    });
+
+    it('delivers a notification to every tab of that user and to no one else', async () => {
+        const tabA = connect({ token: 'token-1' });
+        const tabB = connect({ token: 'token-1' });
+        const other = connect({ token: 'token-2' });
+        const bothOnline = (users: number[]) => users.includes(1) && users.includes(2);
+        await Promise.all([presence(tabA, bothOnline), presence(tabB, bothOnline), presence(other, bothOnline)]);
+
+        const otherGot = jest.fn();
+        other.on(LiveKitEvents.NOTIFICATION, otherGot);
+        const received = Promise.all([tabA, tabB].map((s) => new Promise((resolve) => s.on(LiveKitEvents.NOTIFICATION, resolve))));
+
+        gateway.notifyUser(1, { id: 5, title: 'New message' });
+
+        await expect(received).resolves.toEqual([{ id: 5, title: 'New message' }, { id: 5, title: 'New message' }]);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(otherGot).not.toHaveBeenCalled();
+    });
+
+    it('rings, accepts and hands both participants the same Call room', async () => {
+        const caller = connect({ token: 'token-1' });
+        const callee = connect({ token: 'token-2' });
+        await Promise.all([
+            presence(caller, (users) => users.includes(1) && users.includes(2)),
+            presence(callee, (users) => users.includes(1) && users.includes(2)),
+        ]);
+
+        const ringing = new Promise<{ inviteId: string; callerName: string }>((resolve) => callee.on(LiveKitEvents.INCOMING_CALL, resolve));
+        const ack = await caller.emitWithAck(LiveKitEvents.INCOMING_CALL, { calleeId: 2, callerName: 'Spoofed' });
+        const invite = await ringing;
+        expect(invite).toEqual(expect.objectContaining({ inviteId: ack.inviteId, callerName: 'First1' }));
+
+        const accepted = Promise.all([caller, callee].map((s) => new Promise<{ roomName: string }>((resolve) => s.on(LiveKitEvents.CALL_ACCEPTED, resolve))));
+        callee.emit(LiveKitEvents.CALL_ACCEPTED, { inviteId: invite.inviteId });
+        const [toCaller, toCallee] = await accepted;
+
+        expect(toCaller.roomName).toMatch(/^call-/);
+        expect(toCallee).toEqual(toCaller);
+    });
+
+    it('refuses a Call to a user of another Company and rings no one', async () => {
+        const caller = connect({ token: 'token-1' });
+        const outsider = connect({ token: 'token-3' });
+        await Promise.all([presence(outsider, (users) => users.includes(3)), presence(caller, (users) => users.includes(1))]);
+
+        const rang = jest.fn();
+        outsider.on(LiveKitEvents.INCOMING_CALL, rang);
+
+        await expect(caller.emitWithAck(LiveKitEvents.INCOMING_CALL, { calleeId: 3 })).resolves.toEqual({ inviteId: null });
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(rang).not.toHaveBeenCalled();
     });
 });

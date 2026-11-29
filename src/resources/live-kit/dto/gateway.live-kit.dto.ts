@@ -1,33 +1,15 @@
-import { IsNumber, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsUUID } from 'class-validator';
 
-export class UserIdDto {
-  @IsNumber()
-      userId: string;
+/** `incoming_call`: only who to call. The caller and their details come from the server. */
+export class StartCallDto {
+  @Type(() => Number)
+  @IsInt()
+      calleeId: number;
 }
 
-export class IncomingCallDto {
-  @IsNumber()
-      callerId: string;
-
-  @IsString()
-      callerName: string;
-
-  @IsString()
-      callerLastName: string;
-
-  @IsNumber()
-      calleeId: string;
-
-  @IsString()
-      img: string;
+/** `call_accepted` / `call_rejected`: which Call invite is being answered. */
+export class AnswerCallDto {
+  @IsUUID()
+      inviteId: string;
 }
-
-export class CallConnectionDto {
-  @IsNumber()
-      calleeId: string;
-
-  @IsNumber()
-      callerId: string;
-}
-
-

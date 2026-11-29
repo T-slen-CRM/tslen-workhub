@@ -43,6 +43,7 @@
 <app-live-kit-call
   [callerId]="$safeNavigationMigration(activeCallData()?.callerId)"
   [calleeId]="$safeNavigationMigration(activeCallData()?.calleeId)"
+  [roomName]="$safeNavigationMigration(activeCallData()?.roomName)"
   (leaveRoomOutput)="onCloseCall()"
 ></app-live-kit-call>
 }

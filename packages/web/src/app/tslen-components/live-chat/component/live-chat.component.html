@@ -17,7 +17,7 @@
   @if (localUserData() && selectedChatId()?.id && localUserData().id !==
   selectedChatId()?.id) {
   <app-chat
-    [chatRoomId]="chatRoomId()"
+    [peerId]="selectedChatId().id"
     [localUserId]="localUserData().id"
     [senderName]="
       $safeNavigationMigration(selectedChatId()?.firstName) +

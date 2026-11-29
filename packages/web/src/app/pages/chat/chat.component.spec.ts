@@ -41,36 +41,56 @@ describe('ChatComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('opens exactly one chat connection for the room when the component mounts', () => {
-    fixture.componentRef.setInput('chatRoomId', 'room-1');
+  it('opens exactly one chat connection, for the peer, when the component mounts', () => {
+    fixture.componentRef.setInput('peerId', 7);
     fixture.componentRef.setInput('localUserId', 42);
 
     fixture.detectChanges();
     TestBed.flushEffects();
 
-    const callsForRoom = chatServiceSpy.listenForEvents.calls.allArgs()
-      .filter(([roomId]) => roomId === 'room-1');
-    expect(callsForRoom.length).toBe(1);
+    expect(chatServiceSpy.listenForEvents.calls.allArgs()).toEqual([[7]]);
   });
 
   it('never opens a connection with unset input values before the inputs are bound', () => {
-    fixture.componentRef.setInput('chatRoomId', 'room-1');
+    fixture.componentRef.setInput('peerId', 7);
     fixture.componentRef.setInput('localUserId', 42);
 
     fixture.detectChanges();
     TestBed.flushEffects();
 
-    // Regression: the constructor used to call listenForEvents(this.chatRoomId(), ...)
-    // before Angular applies signal-input bindings, opening a throwaway connection with
-    // chatRoomId() still '' and localUserId() still null (+null -> 0). That socket then
-    // got torn down mid-handshake by the effect's real call a moment later.
+    // Regression: the constructor used to call listenForEvents(...) before
+    // Angular applies signal-input bindings, opening a throwaway connection
+    // with the inputs still unset. That socket then got torn down
+    // mid-handshake by the effect's real call a moment later.
     expect(chatServiceSpy.listenForEvents.calls.count()).toBe(1);
-    expect(chatServiceSpy.listenForEvents).not.toHaveBeenCalledWith('', 0);
+    expect(chatServiceSpy.listenForEvents).not.toHaveBeenCalledWith(0);
+    expect(chatServiceSpy.listenForEvents).not.toHaveBeenCalledWith(null);
+  });
+
+  it('does not open a connection without a peer', () => {
+    fixture.componentRef.setInput('localUserId', 42);
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(chatServiceSpy.listenForEvents).not.toHaveBeenCalled();
+  });
+
+  it('sends only the trimmed message content', () => {
+    fixture.componentRef.setInput('peerId', 7);
+    fixture.componentRef.setInput('localUserId', 42);
+    fixture.detectChanges();
+
+    component.newMessageContent = '  hi there  ';
+    component.sendMessage();
+
+    expect(chatServiceSpy.sendMessage).toHaveBeenCalledWith('hi there');
+    expect(component.newMessageContent).toBe('');
   });
 
   describe('incoming message notifications', () => {
     beforeEach(() => {
-      fixture.componentRef.setInput('chatRoomId', 'room-1');
+      fixture.componentRef.setInput('peerId', 7);
       fixture.componentRef.setInput('localUserId', 42);
       fixture.componentRef.setInput('senderName', 'Jane Doe');
       fixture.detectChanges();

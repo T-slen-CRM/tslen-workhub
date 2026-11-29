@@ -7,6 +7,12 @@ import { LiveKitTokenController } from './live-kit-token.controller';
 import { LiveKitWebhookController } from './live-kit-webhook.controller';
 import { LiveKitGateway } from './gateway/live-kit.gateway';
 import { JwtService } from '@nestjs/jwt';
+import { UsersModule } from '../users/users.module';
+import { CallRegistry } from './call-registry.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { LiveKitRoomAuthorizer } from './live-kit-room.authorizer';
+import { MeetingLink } from '../meeting-links/entities/meeting-link.entity';
+import { EventAttendees } from '../events-by-user/entities/event-attendees.entity';
 
 const liveKitClientModule = ClientsModule.register([
     {
@@ -21,9 +27,9 @@ const liveKitClientModule = ClientsModule.register([
 ]);
 
 @Module({
-    imports: [liveKitClientModule],
+    imports: [liveKitClientModule, UsersModule, TypeOrmModule.forFeature([MeetingLink, EventAttendees])],
     controllers: [LiveKitTokenController, LiveKitGrpcController, LiveKitWebhookController],
-    providers: [LiveKitGrpcService, LiveKitGateway, JwtService],
-    exports: [LiveKitGateway, liveKitClientModule],
+    providers: [LiveKitGrpcService, LiveKitGateway, JwtService, CallRegistry, LiveKitRoomAuthorizer],
+    exports: [LiveKitGateway, CallRegistry, liveKitClientModule],
 })
 export class LiveKitModule {}

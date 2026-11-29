@@ -1,6 +1,7 @@
 import {
   Component,
   HostListener,
+  inject,
   input,
   OnDestroy,
   OnInit,
@@ -41,6 +42,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AuthenticationService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { TranslateModule } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../../../environments/environment';
 import {
   PictureInPictureService,
@@ -99,7 +101,10 @@ export class CallComponent implements OnDestroy, OnInit {
 
   callerId = input<number | null>(null);
   calleeId = input<number | null>(null);
+  /** The Call room the server made on accept (`call-<uuid>`); never built client-side. */
+  roomName = input<string | null>(null);
   leaveRoomOutput = output();
+  private toastr = inject(ToastrService);
   private destroyed = false;
 
   private buildPipHandles(): PictureInPictureHandles {
@@ -223,22 +228,17 @@ export class CallComponent implements OnDestroy, OnInit {
   ngOnInit() {
     const user = this.auth.authDataSignal();
 
-    if (!this.callerId() || !this.calleeId() || !user?.id) {
-      console.warn('Missing callerId, calleeId or user data');
+    const roomName = this.roomName();
+    if (!this.callerId() || !this.calleeId() || !roomName || !user?.id) {
+      console.warn('Missing callerId, calleeId, roomName or user data');
       return;
     }
 
-
-    // const participants = [this.callerId(), this.calleeId()].sort();
-    const roomName = `room-${this.callerId()}-${this.calleeId()}`;
-    // Hash the room name to create a unique identifier
-    const hashedRoomName = btoa(roomName); // Base64 encode the room name
-    // set the hashed room name to route params
     const participantName = `${user.firstName}-${user.lastName}`;
-    this.updateQueryParam(hashedRoomName);
+    this.updateQueryParam(roomName);
 
     this.roomForm.patchValue({
-      roomName: hashedRoomName,
+      roomName,
       participantName,
     });
 
@@ -392,6 +392,9 @@ export class CallComponent implements OnDestroy, OnInit {
       navigator.mediaDevices.addEventListener('devicechange', this.handleDeviceChange);
       await this.refreshDevices();
     } catch (_error: any) {
+      // e.g. a 403 from /api/token: the Call's join window passed or this
+      // user isn't a participant. Say so instead of silently vanishing.
+      this.toastr.warning('Could not join the call');
       await this.leaveRoom();
     }
   }

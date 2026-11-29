@@ -61,7 +61,7 @@ describe('JoinMeetingLinkComponent', () => {
 
     component.onLobbyJoined({ videoTrack: fakeVideoTrack, audioTrack: undefined, backgroundEffect: 'blur' });
 
-    expect(dataServiceSpy.sendToken).toHaveBeenCalledWith('/api/token', { roomName: 'meeting-abc', participantName: 'Ada-Lovelace' });
+    expect(dataServiceSpy.sendToken).toHaveBeenCalledWith('/api/token', { roomName: 'meeting-abc', participantName: 'Ada-Lovelace', linkToken: 'plain-token' });
     expect(activeMeetingCall.activeCall()).toEqual({
       livekitToken: 'self-jwt', roomName: 'meeting-abc', displayName: 'Ada-Lovelace', videoTrack: fakeVideoTrack, audioTrack: undefined,
       backgroundEffect: 'blur', backgroundImage: undefined,

@@ -4,6 +4,7 @@ import {
   OnInit,
   Signal,
   ChangeDetectionStrategy,
+  effect,
 } from '@angular/core';
 import { NextConfig } from '../../../app-config';
 import { Location } from '@angular/common';
@@ -18,12 +19,16 @@ import {
 } from '@angular/animations';
 import { ChildrenOutletContexts, Router } from '@angular/router';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { LiveKitWebSocketService } from '../../../pages/live-kit/live-kitWebSocket.service';
+import { IncomingCallInvite, LiveKitWebSocketService } from '../../../pages/live-kit/live-kitWebSocket.service';
 import { IncomingCallComponent } from '../../../components/incoming-call/incoming-call.componet';
-import { LiveKitEvents } from '../../../pages/live-kit/enum/live-kit.enum';
-import { LiveChatService } from '../../../tslen-components/live-chat/live-chat.service';
+import { ActiveCallData, LiveChatService } from '../../../tslen-components/live-chat/live-chat.service';
 import { LoaderService } from '../../../services/loader.service';
 import { ActiveMeetingCallService } from '../../../pages/live-kit/active-meeting-call.service';
+
+/** Dialog result when the invite stopped ringing elsewhere: nothing is sent back to the server. */
+const ENDED_ELSEWHERE = 'ended-elsewhere';
+/** Matches the server's Call invite expiry. */
+const INCOMING_RING_TIMEOUT_MS = 60_000;
 
 @Component({
   selector: 'app-admin',
@@ -67,11 +72,12 @@ export class AdminComponent implements OnInit {
   public navCollapsed: boolean;
   public navCollapsedMob: boolean;
   public windowWidth: number;
-  private dialogRef?: MatDialogRef<IncomingCallComponent>;
+  private dialogRef?: MatDialogRef<IncomingCallComponent, boolean | typeof ENDED_ELSEWHERE>;
+  private ringingInviteId?: string;
   private liveChatService: LiveChatService = inject(LiveChatService);
   public loaderService: LoaderService = inject(LoaderService);
   private activeMeetingCallService: ActiveMeetingCallService = inject(ActiveMeetingCallService);
-  public activeCallData: Signal<{ callerId: number; calleeId: number }> =
+  public activeCallData: Signal<ActiveCallData | null> =
     this.liveChatService.getActiveCallData();
   public activeMeetingCall = this.activeMeetingCallService.activeCall;
   public showCall = false;
@@ -107,6 +113,13 @@ export class AdminComponent implements OnInit {
     // Listen for incoming calls
     this.liveKitWebSocketService.incomingCall$.subscribe((data) => {
       this.handleIncomingCall(data);
+    });
+    // The invite was answered in another tab, or rejected / cancelled.
+    effect(() => {
+      const inviteId = this.liveKitWebSocketService.endedInvite();
+      if (inviteId && this.dialogRef && this.ringingInviteId === inviteId) {
+        this.dialogRef.close(ENDED_ELSEWHERE);
+      }
     });
   }
 
@@ -148,13 +161,17 @@ export class AdminComponent implements OnInit {
     ];
   }
 
-  handleIncomingCall(data: {
-    callerId: string;
-    callerName: string;
-    calleeId: string;
-    img: string;
-    callerLastName: string;
-  }) {
+  handleIncomingCall(data: IncomingCallInvite) {
+    if (!data?.inviteId) {
+      // Left over from before invites had ids; the server can't act on it.
+      localStorage.removeItem('incoming_call');
+      return;
+    }
+    if (this.dialogRef && this.ringingInviteId === data.inviteId) {
+      // Already ringing for this invite (e.g. replayed from localStorage on a presence update).
+      return;
+    }
+    this.ringingInviteId = data.inviteId;
     localStorage.setItem('incoming_call', JSON.stringify(data));
     const audio = new Audio('assets/audio/call.mp3');
     audio.loop = true;
@@ -171,21 +188,25 @@ export class AdminComponent implements OnInit {
         audio,
       },
     });
-    this.dialogRef.afterClosed().subscribe((accepted: boolean) => {
+    // Fallback if no ending event arrives: the server drops an unanswered
+    // invite after 60s, so stop ringing then rather than forever.
+    const ringTimeout = setTimeout(() => this.dialogRef?.close(ENDED_ELSEWHERE), INCOMING_RING_TIMEOUT_MS);
+    this.dialogRef.afterClosed().subscribe((accepted: boolean | typeof ENDED_ELSEWHERE) => {
+      clearTimeout(ringTimeout);
       this.dialogRef = undefined;
+      this.ringingInviteId = undefined;
       audio.pause();
       audio.currentTime = 0;
       localStorage.removeItem('incoming_call');
-      const payload = { callerId: data.callerId, calleeId: data.calleeId };
+      // Only the invite id goes back; the server knows who is calling whom
+      // and answers both sides with the room to join (see call_accepted).
+      if (accepted === ENDED_ELSEWHERE) {
+        return;
+      }
       if (accepted) {
-        this.liveKitWebSocketService.send(LiveKitEvents.CALL_ACCEPTED, payload);
-        this.liveChatService.setActiveCallData({
-          callerId: +data.callerId,
-          calleeId: +data.calleeId,
-        });
-        // this.router.navigate(['/pages/call', data.callerId, data.calleeId]);
+        this.liveKitWebSocketService.acceptCall(data);
       } else {
-        this.liveKitWebSocketService.send(LiveKitEvents.CALL_REJECTED, payload);
+        this.liveKitWebSocketService.rejectCall(data.inviteId);
       }
     });
   }

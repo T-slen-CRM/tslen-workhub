@@ -2,7 +2,6 @@ import {
   Component,
   inject,
   Signal,
-  computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { LiveChatService } from '../live-chat.service';
@@ -29,18 +28,7 @@ export class LiveChatComponent {
   public selectedChatId: Signal<UserGeneralData>;
   private liveChatService = inject(LiveChatService);
   protected localUserData = inject(AuthenticationService).authDataSignal;
-  public chatRoomId: Signal<string>;
   constructor() {
     this.selectedChatId = this.liveChatService.getSelectedChatId();
-    this.chatRoomId = computed(() => {
-      const localUserId = this.localUserData()?.id;
-      const remoteUserId = this.selectedChatId()?.id;
-      // sort the IDs to ensure consistent chat room ID
-      if (!localUserId || !remoteUserId) {
-        return '';
-      }
-      const sortedIds = [+localUserId, +remoteUserId].sort((a, b) => a - b);
-      return `${sortedIds[0]}_${sortedIds[1]}`;
-    });
   }
 }

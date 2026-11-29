@@ -35,8 +35,8 @@ interface DisplayMessage extends Omit<ChatMessage, 'timestamp'> {
 export class ChatComponent implements OnInit, OnDestroy {
   messages: DisplayMessage[] = [];
   newMessageContent = '';
-  chatRoomId = input<string>(''); // Input property for chat room ID
-  localUserId = input<number>(null); // Input property for chat room ID
+  peerId = input<number>(null); // The other participant of this Direct chat
+  localUserId = input<number>(null); // The logged-in user, to tell own messages apart
   senderName = input<string>(''); // Display name of the other participant, for notifications
   isConnected = false;
   errorMessage = '';
@@ -46,12 +46,10 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   constructor(private chatService: ChatService) {
     effect(() => {
-      if (this.chatRoomId()) {
-        // this.chatService.disconnect(); // Ensure previous connection is closed
-        this.chatService.listenForEvents(
-          this.chatRoomId(),
-          +this.localUserId(),
-        );
+      const peerId = this.peerId();
+      if (peerId) {
+        // The server builds the room from the JWT's user and this peer.
+        this.chatService.listenForEvents(+peerId);
       }
     });
   }
@@ -110,11 +108,8 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   // Method to send a new message
   sendMessage(): void {
-    if (this.newMessageContent.trim() && this.chatRoomId()) {
-      this.chatService.sendMessage(
-        this.chatRoomId(),
-        this.newMessageContent.trim(),
-      );
+    if (this.newMessageContent.trim() && this.peerId()) {
+      this.chatService.sendMessage(this.newMessageContent.trim());
       this.newMessageContent = ''; // Clear input field
       this.errorMessage = ''; // Clear any previous errors
     } else {

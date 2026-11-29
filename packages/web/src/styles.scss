@@ -1,13 +1,8 @@
 @use "sass:color";
 
-// ag-grid v32 moved its precompiled themes from dist/styles/ to styles/,
-// dropped the separate ag-theme-alpine-dark.css file (dark mode works
-// differently in the new Theming API), and ag-theme-alpine/alpine-dark
-// were never actually referenced by any component in this app (only
-// ag-theme-material is, in manage-users-aggrid, pending-aggrid, and
-// ag-grid-table). The material theme CSS itself is imported once, by
-// scss/ag-custom/_ag-custom.scss (pulled in below via scss/style) -
-// removed the redundant duplicate that used to live here.
+// ag-Grid no longer loads any precompiled theme CSS: every grid goes through
+// app-ag-grid-table, which applies the Theming API theme built from the
+// Material tokens (components/ag-grid-table/app-grid-theme.ts, ADR 0002).
 /* You can add global styles to this file, and also import other style files */
 
 /* SCSS */

@@ -1,14 +1,11 @@
 <div class="ag-grid-full-height">
-    <ag-grid-angular
-            class="ag-theme-material ag-grid-angular-style"
+    <app-ag-grid-table
         [rowData]="rowData | async"
         [columnDefs]="columnDefs"
         [defaultColDef]="defaultColDef"
         [components]="components"
-        (gridReady)="onGridReady($event)"
+        [sizeColumnsToFit]="true"
         [rowHeight]="38"
-        [animateRows]="true"
         [headerHeight]="81"
-        [enableCellTextSelection]="true">
-    </ag-grid-angular>
+    ></app-ag-grid-table>
 </div>

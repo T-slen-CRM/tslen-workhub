@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { AsyncPipe, NgClass } from '@angular/common';
@@ -19,6 +20,7 @@ import { LanguageService } from 'src/app/language/language.service';
 @Component({
   selector: 'app-meet',
   imports: [
+    PageHeaderComponent,
     NgClass,
     MatButtonModule,
     AsyncPipe,

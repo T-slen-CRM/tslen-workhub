@@ -24,7 +24,6 @@ import {MatTooltipModule} from "@angular/material/tooltip";
 
 import {MatCheckboxModule} from "@angular/material/checkbox";
 
-import { CustomHeaderPageComponent } from './custom-header-page/custom-header-page.component';
 
 import {MatChipsModule} from "@angular/material/chips";
 import {MatAutocompleteModule} from "@angular/material/autocomplete";
@@ -60,7 +59,6 @@ import { TranslateModule } from '@ngx-translate/core';
 
     UploadCreativeModalComponent,
 
-      CustomHeaderPageComponent,
       AutocompleteComponent,
 
       ManageUsersAggridComponent,
@@ -108,8 +106,7 @@ import { TranslateModule } from '@ngx-translate/core';
     ],
     exports: [
 
-        CustomHeaderPageComponent,
-        AutocompleteComponent,
+          AutocompleteComponent,
         ManageUsersAggridComponent,
         ManageUsersActionsRendererComponent,
         UserNameCellRendererComponent,

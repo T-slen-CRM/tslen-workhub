@@ -6,7 +6,6 @@ import {InventoryComponent} from './inventory/inventory.component';
 import {InventoryCreateComponent} from './inventory/inventory-create/inventory-create.component';
 import {InventoryUpdateComponent} from './inventory/inventory-update/inventory-update.component';
 import {RoleGuard} from '../guards/role.guard';
-import { PAGE_HEADER_ROUTE_DATA } from '../shell/page-header/page-header-route';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -16,36 +15,35 @@ export const ADMIN_ROUTES: Routes = [
         //   path: 'manage-users', component: ManageUsersComponent, data: { animation: 'ManageUsersComponent'}
         // },
         {
-          path: 'manage-user-update/:id', component: ManageUserUpdateComponent, data: { animation: 'ManageUserUpdateComponent', ...PAGE_HEADER_ROUTE_DATA }
+          path: 'manage-user-update/:id', component: ManageUserUpdateComponent, data: { animation: 'ManageUserUpdateComponent' }
         },
         {
-          path: 'pending', component: PendingComponent, data: { animation: 'PendingComponent', ...PAGE_HEADER_ROUTE_DATA }
+          path: 'pending', component: PendingComponent, data: { animation: 'PendingComponent' }
         },
         {
             path: 'company-rules',
             loadComponent: () => import('./company-rules/company-rules.component').then(module => module.CompanyRulesComponent),
-            data: PAGE_HEADER_ROUTE_DATA,
         },
         {
             path: 'inventory',
             component: InventoryComponent,
-            data: { animation: 'InventoryComponent', ...PAGE_HEADER_ROUTE_DATA }
+            data: { animation: 'InventoryComponent' }
         },
         {
             path: 'inventory-create',
             component: InventoryCreateComponent,
-            data: { animation: 'InventoryCreateComponent', ...PAGE_HEADER_ROUTE_DATA }
+            data: { animation: 'InventoryCreateComponent' }
         },
         {
             path: 'inventory-update/:id',
             component: InventoryUpdateComponent,
-            data: { animation: 'InventoryUpdateComponent', ...PAGE_HEADER_ROUTE_DATA }
+            data: { animation: 'InventoryUpdateComponent' }
         },
         {
             path: 'audit-log',
             loadComponent: () => import('./audit-log/audit-log.component').then(module => module.AuditLogComponent),
             canActivate: [RoleGuard],
-            data: { roles: ['admin'], ...PAGE_HEADER_ROUTE_DATA },
+            data: { roles: ['admin'] },
         }
       ],
   }

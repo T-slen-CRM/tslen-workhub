@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MainWallComponent } from './main-wall/main-wall.component';
@@ -15,6 +16,7 @@ import { LiveKitRoutingModule } from '../live-kit/live-kit-routing.module';
     MainWallComponent
   ],
     imports: [
+    PageHeaderComponent,
         TranslateModule,
         CommonModule,
         MainWallRoutingModule,

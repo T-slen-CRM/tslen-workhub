@@ -1,5 +1,7 @@
-<br>
-
+<app-page-header
+  [heading]="'navigation.main_wall' | translate"
+  [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.main_wall' | translate }]"
+/>
 <div class="main-wall-container">
     <div class="posts-container">
         <app-posts [authData]="authData"></app-posts>

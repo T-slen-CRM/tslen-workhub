@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import { NgModule } from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {UserProfileComponent} from "./user-profile/user-profile.component";
@@ -36,6 +37,7 @@ import { ApiTokenCardComponent } from './api-token-card/api-token-card.component
     UserGroupComponent,
   ],
     imports: [
+    PageHeaderComponent,
         TranslateModule,
         CommonModule,
         ComponentsModule,

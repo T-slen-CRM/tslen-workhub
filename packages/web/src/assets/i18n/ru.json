@@ -78,6 +78,7 @@
     }
   },
   "navigation": {
+    "chat": "Чат",
     "work": "Работа",
     "admin_group": "Администрирование",
     "inventory": "Инвентарь",

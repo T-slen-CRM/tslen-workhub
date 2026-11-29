@@ -20,8 +20,8 @@
        same default); that service takes over once Angular boots. -->
   <script>
     (function () {
-      var pref = 'light';
-      try { pref = localStorage.getItem('workhub.theme-preference') || 'light'; } catch (e) {}
+      var pref = 'system';
+      try { pref = localStorage.getItem('workhub.theme-preference') || 'system'; } catch (e) {}
       var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
       var scheme = dark ? 'dark' : 'light';
       document.documentElement.style.colorScheme = scheme;

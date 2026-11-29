@@ -10,8 +10,6 @@ import { AdminComponent } from './theme/layout/admin/admin.component';
 import { AuthComponent } from './theme/layout/auth/auth.component';
 
 
-/* Menu Items */
-import { NavigationItem } from './theme/layout/admin/navigation/navigation';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -81,7 +79,6 @@ function initLang(langService: LanguageService) {
     ShellNavComponent,
   ],
   providers: [
-    NavigationItem,
     WINDOW_PROVIDERS,
     {
       provide: APP_INITIALIZER,

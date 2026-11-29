@@ -66,3 +66,64 @@
 .cal-day-badge {
   display: none !important;
 }
+
+// ---------------------------------------------------------------------------
+// Theme angular-calendar from the Material 3 tokens (ADR 0002, #26). Its
+// prebuilt CSS hard-codes white surfaces and light grey borders, so in dark
+// mode the calendar stayed a white block.
+.cal-month-view,
+.cal-week-view,
+.cal-day-view {
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+.cal-week-view,
+.cal-week-view .cal-day-headers,
+.cal-week-view .cal-day-headers .cal-header,
+.cal-week-view .cal-day-column,
+.cal-week-view .cal-hour,
+.cal-week-view .cal-hour-segment,
+.cal-week-view .cal-time-events,
+.cal-week-view .cal-all-day-events,
+.cal-week-view .cal-all-day-events .cal-day-column,
+.cal-day-view .cal-hour,
+.cal-month-view .cal-days,
+.cal-month-view .cal-cell-row,
+.cal-month-view .cal-days .cal-cell-row,
+.cal-month-view .cal-day-cell,
+.cal-month-view .cal-header .cal-cell {
+  border-color: var(--mat-sys-outline-variant) !important;
+}
+
+.cal-week-view .cal-hour-odd,
+.cal-day-view .cal-hour-odd {
+  background-color: var(--mat-sys-surface-container-low);
+}
+
+.cal-week-view .cal-day-headers .cal-header:hover,
+.cal-week-view .cal-day-headers .cal-drag-over,
+.cal-week-view .cal-time-events .cal-day-columns:not(.cal-resize-active) .cal-hour-segment:hover,
+.cal-month-view .cal-cell-row:hover,
+.cal-month-view .cal-cell-row .cal-cell:hover,
+.cal-month-view .cal-cell.cal-has-events.cal-open {
+  background-color: var(--mat-sys-surface-container-high);
+}
+
+.cal-week-view .cal-header.cal-today,
+.cal-month-view .cal-day-cell.cal-today {
+  background-color: var(--mat-sys-secondary-container);
+}
+
+.cal-week-view .cal-time,
+.cal-week-view .cal-header span,
+.cal-month-view .cal-day-number,
+.cal-month-view .cal-header {
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 1;
+}
+
+.cal-week-view .cal-header.cal-weekend span,
+.cal-month-view .cal-day-cell.cal-weekend .cal-day-number {
+  color: var(--mat-sys-error);
+}

@@ -73,6 +73,7 @@
         }
     },
     "navigation": {
+      "chat": "Chat",
       "work": "Work",
       "admin_group": "Admin",
       "inventory": "Inventory",

@@ -13,18 +13,17 @@ export type ColorScheme = 'light' | 'dark';
 
 export const THEME_PREFERENCE_STORAGE_KEY = 'workhub.theme-preference';
 const PREFERENCES: readonly ThemePreference[] = ['light', 'dark', 'system'];
-// Light rather than 'system' until the shell and pages are off the legacy
-// dark styles (#22-#26); a dark OS would otherwise drop people onto them.
-// Switch this to 'system' with #22.
-const DEFAULT_PREFERENCE: ThemePreference = 'light';
+// Follow the OS unless the user picks light or dark (ADR 0002). Keep in sync
+// with the pre-boot script in index.html.
+const DEFAULT_PREFERENCE: ThemePreference = 'system';
 
 /**
  * The user's light/dark/system choice, remembered per browser.
  *
  * Applies the resolved scheme as `color-scheme` on `<html>`, which is what
  * the Material 3 theme's `light-dark()` tokens switch on (see ADR 0002).
- * It also toggles the legacy `body.dark-theme` class, so pages not yet
- * migrated off `custom-dark-theme.scss` keep working until they are.
+ * It also toggles a `body.dark-theme` class, still used by a few component
+ * styles via :host-context(.dark-theme).
  */
 @Injectable({ providedIn: 'root' })
 export class ThemePreferenceService {

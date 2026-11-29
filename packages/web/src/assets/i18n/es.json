@@ -78,6 +78,7 @@
     }
   },
   "navigation": {
+    "chat": "Chat",
     "work": "Trabajo",
     "admin_group": "Administración",
     "inventory": "Inventario",

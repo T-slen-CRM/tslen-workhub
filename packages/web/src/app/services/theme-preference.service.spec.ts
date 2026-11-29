@@ -54,14 +54,14 @@ describe('ThemePreferenceService', () => {
     doc.body.classList.remove('dark-theme');
   });
 
-  // Light, not system, until the pages leave the legacy dark styles (#22):
-  // a dark OS would otherwise land people on them unasked.
-  it('defaults to light even when the OS prefers dark', () => {
+  // Follows the OS by default now that every page is on the token-based
+  // theme (#26); it defaulted to light while legacy dark styles remained.
+  it('defaults to following the system setting', () => {
     mql.matches = true;
     const service = create();
 
-    expect(service.preference()).toBe('light');
-    expect(service.scheme()).toBe('light');
+    expect(service.preference()).toBe('system');
+    expect(service.scheme()).toBe('dark');
   });
 
   it('follows the OS when the preference is system, including live changes', () => {
@@ -107,7 +107,7 @@ describe('ThemePreferenceService', () => {
   it('ignores an unrecognised stored value', () => {
     localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, 'purple');
 
-    expect(create().preference()).toBe('light');
+    expect(create().preference()).toBe('system');
   });
 
   it('still works when browser storage is unavailable', () => {

@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {CommonScheduleRoutingModule} from "./common-schedule-routing.module";
@@ -23,6 +24,7 @@ import { TranslateModule } from '@ngx-translate/core';
     CommonScheduleComponent,
   ],
     imports: [
+    PageHeaderComponent,
         TranslateModule,
         CommonModule,
         CommonScheduleRoutingModule,

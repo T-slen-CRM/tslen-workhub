@@ -71,3 +71,103 @@
   gap: 8px;
   padding-top: 8px;
 }
+
+// ---------------------------------------------------------------------------
+// Auth pages (sign-in, sign-up, password reset, ...): a centred card on a
+// neutral background, like a cloud console's sign-in (ADR 0002, #25).
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+}
+
+.auth-page__content {
+  width: 100%;
+  max-width: 440px;
+}
+
+.auth-page__content--wide {
+  max-width: 720px;
+}
+
+.auth-card {
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 16px;
+}
+
+.auth-card__body {
+  padding: 32px 32px 24px;
+
+  @media (max-width: 479.98px) {
+    padding: 24px 20px 16px;
+  }
+}
+
+.auth-card__inner--center {
+  text-align: center;
+}
+
+.auth-card__logo {
+  display: block;
+  max-width: 120px;
+  height: auto;
+  margin: 0 auto 24px;
+}
+
+html[data-color-scheme='dark'] .auth-card__logo,
+html[data-color-scheme='dark'] .auth-card__img {
+  filter: invert(1) brightness(1.1);
+}
+
+.auth-card__img {
+  max-width: 100%;
+  height: auto;
+}
+
+.auth-title {
+  margin: 0 0 16px;
+  font: var(--mat-sys-headline-small);
+  color: var(--mat-sys-on-surface);
+}
+
+.auth-text {
+  margin: 8px 0 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.auth-link {
+  color: var(--mat-sys-primary);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.auth-alert {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-body-medium);
+  text-align: left;
+}
+
+.auth-card .full-width,
+.auth-card .full-width .mat-text-field,
+.auth-card .mat-text-field {
+  width: 100%;
+}
+
+.auth-card .main-btn,
+.auth-card .submit-btn {
+  width: 100%;
+  margin: 8px 0;
+}

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Entries are
 generated automatically by [git-cliff](https://git-cliff.org/) from
 Conventional Commit history whenever a `vX.Y.Z` release tag is pushed —
 see `cliff.toml` and `.github/workflows/release.yml`.
+## [0.8.0](https://github.com/T-slen-CRM/tslen-workhub/compare/v0.7.0...v0.8.0) - 2026-11-29
+
+### Breaking Changes
+
+- *(access)* Declare and enforce access on every remaining route
+
+
+### Other
+
+- Add domain glossary, first ADR and agent skills config
+
 ## [0.7.0](https://github.com/T-slen-CRM/tslen-workhub/compare/v0.6.0...v0.7.0) - 2026-11-28
 
 ### Breaking Changes

@@ -1,8 +1,14 @@
-import { Injectable } from '@angular/core';
+import { Injectable, effect, inject } from '@angular/core';
 import { HttpClient } from "@angular/common/http";
 import {BehaviorSubject, Subscription} from "rxjs";
 import {DataService} from "./data.service";
+import { ThemePreferenceService } from './theme-preference.service';
 
+/**
+ * Legacy RxJS facade over ThemePreferenceService, kept so pages that still
+ * subscribe to `isDarkTheme` work until they are migrated (ADR 0002).
+ * New code should inject ThemePreferenceService directly.
+ */
 @Injectable({
     providedIn: 'root'
 })
@@ -12,39 +18,29 @@ export class ThemeService {
     private _isDarkTheme: boolean;
     private _darkThemeColor: string;
     private _whiteThemeColor: string;
+    private readonly preference = inject(ThemePreferenceService);
 
     constructor(private http: HttpClient,
                 private dataService: DataService) {
-        this.isDarkTheme = new BehaviorSubject(false);
+        this.isDarkTheme = new BehaviorSubject(this.preference.scheme() === 'dark');
         this.subscriptions = new Subscription();
         this._darkThemeColor = 'papayawhip';
         this._whiteThemeColor = '#000000';
+        effect(() => {
+            this._isDarkTheme = this.preference.scheme() === 'dark';
+            this.isDarkTheme.next(this._isDarkTheme);
+        });
     }
     changeThemeColor(){
-        const body = document.getElementsByTagName('body')[0];
-        if (body.classList.contains('dark-theme')){
-            body.classList.remove('dark-theme');
-            this.isDarkTheme.next(false);
-        } else {
-            body.classList.add('dark-theme');
-            this.isDarkTheme.next(true);
-        }
+        this.preference.setPreference(this.preference.scheme() === 'dark' ? 'light' : 'dark');
         return true
     }
 
     setThemeColor(isDarkTheme){
-        this.isDarkTheme.next(isDarkTheme);
-        this._isDarkTheme = isDarkTheme;
-        const body = document.getElementsByTagName('body')[0];
-        if (isDarkTheme){
-            body.classList.add('dark-theme');
-        } else {
-            body.classList.remove('dark-theme');
-        }
+        this.preference.setPreference(isDarkTheme ? 'dark' : 'light');
     }
     isDarkThemeCheck(){
-        const body = document.getElementsByTagName('body')[0];
-        return body.classList.contains('dark-theme');
+        return this.preference.scheme() === 'dark';
     }
 
     public get mode(){

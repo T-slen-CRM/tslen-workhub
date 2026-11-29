@@ -14,7 +14,7 @@
 @use "src/app/theme/custom-dark-theme.scss";
 @use "scss/angular-calendar/angular-calendar.scss";
 @use "scss/style";
-@use "@angular/material/prebuilt-themes/indigo-pink.css";
+@use "src/app/theme/m3-theme";
 /* angular-cli file: src/styles.css */
 @use "angular-calendar/css/angular-calendar.css" as angular-calendar-css;
 @use "flatpickr/dist/flatpickr.css";
@@ -58,14 +58,14 @@
   --meet-accept-green: #34a853;
 
   /* Accent (Join button, links) */
-  --meet-accent: #0b57d0;
-  --meet-accent-fg: #ffffff;
+  --meet-accent: var(--mat-sys-primary);
+  --meet-accent-fg: var(--mat-sys-on-primary);
 }
 
 $auth-text-color: color.adjust(#7a7d87, $lightness: -10%, $space: hsl);
 html, body { height: 100%; }
 body { margin: 0;
-  font-family: 'Google Sans', sans-serif;
+  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-weight: normal;
   font-style: normal;}
 //body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

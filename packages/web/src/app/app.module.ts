@@ -5,6 +5,7 @@ import { APP_INITIALIZER, NgModule } from '@angular/core';
 import { AppRoutingModule } from './app-routing.module';
 import { SharedModule } from './theme/shared/shared.module';
 import { AppComponent } from './app.component';
+import { provideMaterialSymbols } from './theme/material-symbols';
 import { AdminComponent } from './theme/layout/admin/admin.component';
 import { AuthComponent } from './theme/layout/auth/auth.component';
 import { NavigationComponent } from './theme/layout/admin/navigation/navigation.component';
@@ -120,6 +121,7 @@ function initLang(langService: LanguageService) {
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: VersionCheckInterceptor, multi: true },
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    provideMaterialSymbols(),
   ],
 })
 export class AppModule {}

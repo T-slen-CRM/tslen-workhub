@@ -1,0 +1,44 @@
+// Material 3 theme for the whole app (ADR 0002).
+//
+// One theme, two colour schemes: `theme-type: color-scheme` makes every
+// --mat-sys-* token a `light-dark()` value, so the scheme follows the
+// `color-scheme` property ThemePreferenceService sets on <html>.
+// Palettes come from `_theme-colors.scss`, generated from the #4f46e5 seed
+// by `ng generate @angular/material:theme-color`; regenerate it, don't
+// hand-edit it, to change the accent.
+@use '@angular/material' as mat;
+@use './theme-colors' as colors;
+
+$font-family: ('Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif);
+
+html {
+  color-scheme: light;
+
+  @include mat.theme((
+    color: (
+      primary: colors.$primary-palette,
+      tertiary: colors.$tertiary-palette,
+      theme-type: color-scheme,
+    ),
+    typography: (
+      plain-family: $font-family,
+      brand-family: $font-family,
+    ),
+    density: -2,
+  ));
+
+  @media (prefers-contrast: more) {
+    @include colors.high-contrast-overrides(color-scheme);
+  }
+}
+
+// `mat.theme()` only emits --mat-sys-* tokens. The `.mat-typography`
+// heading/body rules (and the .mat-headline-*/.mat-body-* classes) that the
+// old prebuilt indigo-pink.css shipped come from the typography hierarchy,
+// which dialogs using <mat-dialog-content class="mat-typography"> rely on.
+@include mat.typography-hierarchy(mat.define-theme((
+  typography: (
+    plain-family: $font-family,
+    brand-family: $font-family,
+  ),
+)));

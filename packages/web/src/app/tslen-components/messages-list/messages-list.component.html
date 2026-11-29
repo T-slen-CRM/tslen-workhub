@@ -1,9 +1,9 @@
-@if (messages.length) {
-<div class="alert alert-secondary my-3" role="alert">
-  @for (msg of messages; track msg; let i = $index) {
+@if (messages().length) {
+<div class="messages-notice" role="status">
   <ul>
+    @for (msg of messages(); track $index) {
     <li>{{ msg }}</li>
+    }
   </ul>
-  }
 </div>
 }

@@ -1,5 +1,5 @@
-.to-fix-jump-mat-badge {
-  display: inline-block;
+.notification-bell__trigger mat-icon {
+  color: var(--mat-sys-on-surface-variant);
 }
 .one-notification {
   height: auto;
@@ -33,10 +33,43 @@
   max-width: 100%;
 }
 .noti-head-mat-menu {
-  padding: 15px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 8px 8px 16px;
+}
 
-  a {
-    text-decoration: underline;
-    font-size: 13px;
-  }
+.noti-head-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.noti-head-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.notification-time {
+  margin-left: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: 400;
+}
+
+// Unread marker, moved from the deleted pcoded _general.scss (#27).
+.dot {
+  flex: none;
+  height: 10px;
+  width: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background-color: var(--mat-sys-primary);
+  display: inline-block;
+}
+
+.dot-none {
+  flex: none;
+  width: 10px;
+  margin-right: 10px;
 }

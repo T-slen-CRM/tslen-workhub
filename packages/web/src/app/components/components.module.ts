@@ -44,7 +44,6 @@ import {SingleAutocompleteComponent} from "./autocomplete/single-autocomplete/si
 
 import {MatDividerModule} from "@angular/material/divider";
 
-import {CardModule} from "../theme/shared/components";
 
 import {AgGridLoading} from "./data-grid/ag-grid-loading";
 import {AgGridTableComponent} from './ag-grid-table/ag-grid-table.component';
@@ -100,7 +99,6 @@ import { TranslateModule } from '@ngx-translate/core';
         MatChipsModule,
         MatAutocompleteModule,
         MatDividerModule,
-        CardModule,
         UploadFilesComponent,
         ModalDialogHeaderComponent,
     ],

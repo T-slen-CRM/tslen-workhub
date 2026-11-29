@@ -1,69 +1,8 @@
-/**======================================================================
-=========================================================================
-Template Name: Next Admin Template
-Author: Codedthemes
-File: style.css
-=========================================================================
-=========================================================================
-  == Table of Contents==
-	- Generic classes
-		-	Margin, Padding, Font class, text align, position, floating, overflow, background class, text color, display class, boarder class
-	- Theme Elements
-		-	Accordion, Button, tabs, typography, buttons, box shadow, Lable & Badges, Alert, Pagination, Breadcumb, Cards, Collapse,
-        -   Carousel, Grid, Progress, Model, tooltip, popover, Datepicker, Gridstack, lightbox, notification, Nestable, pnotify, rating,
-        -   Rangeslider, Slider, Syntax Highlighter, Tour, Treeview, Toolbar, Session Timeout, Session idle Timeout, offline, Animation
-    - Forms
-        -   Forms Elements, Advance Form Control, Validation, Masking, Wizard, Picker, Select
-	- Pages
-		-   authentication, Maintenance, Maps, Landing page messages, task, Todo, Notes, Charts, Icons, Gallery, Editors,
-        -   Invoice, Full Calender, File Upload,
-=================================================================================
-=================================================================================== */
-
-
-// Theme Font
-@use "themes/font/theme-font";
-
-// theme scrollbar
-@use "themes/plugin/perfect-scrollbar";
-
-// bootstrap (stock defaults - the custom variable overrides that used to
-// live in settings/custom-variables.scss and settings/theme-variables.scss
-// were archived to docs/archive/bootstrap-custom-theme/ during the @use
-// migration; see that folder's README for why and how to restore them)
-@use "bootstrap/scss/bootstrap";
-
-// icon
-@use "themes/font/datta-icon";
-@use "themes/font/feather";
+// Global styles that aren't part of the Material 3 theme or the console
+// building blocks (shell/_console.scss). The purchased pcoded admin template
+// partials and Bootstrap that used to be imported here were removed in #27
+// (ADR 0002); base element styles now live in shell/_reboot.scss.
 @use "themes/font/fontawesome";
-
-// bootstrap css
-@use "themes/bootstrap-overlay/card";
-@use "themes/bootstrap-overlay/button";
-@use "themes/bootstrap-overlay/radiobox-checkbox";
-@use "themes/bootstrap-overlay/switches";
-@use "themes/bootstrap-overlay/badge";
-
-@use "themes/general";
-@use "themes/generic";
-@use "themes/plugin/animate";
-
-// theme layouts
-@use "themes/layouts/menu-lite";
-@use "themes/layouts/menu-ng";
-
-// Dashboard Widgets
-@use "themes/dashboard/widget";
-
-// pages
-@use "themes/pages/authentication";
-@use "themes/pages/maintaince";
-@use "themes/pages/pages";
-@use "themes/pages/user";
-
-// custom
-@use "themes/custom";
 
 //mat-custom
 @use "mat-custom/mat-custom";
@@ -71,8 +10,7 @@ File: style.css
 //ag-custom
 @use "ag-custom/ag-custom";
 
-// modal view
+//modal-view
 @use "modal-view/modal-view";
 
-//mat-mdc
 @use "mat-custom/mat-mdc-format";

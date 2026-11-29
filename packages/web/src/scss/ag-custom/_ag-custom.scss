@@ -38,3 +38,16 @@
   align-items: center;
   justify-content: center;
 }
+
+// Grid sizing that used to live in the deleted pcoded _menu-lite.scss (#27).
+// Tables fill the viewport below the top bar and page header, with a floor so
+// short screens still show a usable number of rows.
+.ag-grid-full-height {
+  height: max(360px, calc(100dvh - 240px));
+}
+
+.ag-grid-angular-style {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -2,7 +2,6 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
-import { AlertModule, CardModule, ModalModule } from './components';
 import { DataFilterPipe } from './components/data-table/data-filter.pipe';
 
 import { NgClickOutsideModule} from 'ng-click-outside2';
@@ -25,9 +24,6 @@ const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
     PerfectScrollbarModule,
     FormsModule,
     ReactiveFormsModule,
-    AlertModule,
-    CardModule,
-    ModalModule,
     NotificationModalModule
   ],
   exports: [
@@ -36,9 +32,6 @@ const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
     PerfectScrollbarModule,
     FormsModule,
     ReactiveFormsModule,
-    AlertModule,
-    CardModule,
-    ModalModule,
     DataFilterPipe,
     NgClickOutsideModule,
     SpinnerComponent,

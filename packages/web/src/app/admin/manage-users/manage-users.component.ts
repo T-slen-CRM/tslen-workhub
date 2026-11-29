@@ -28,7 +28,6 @@ import { UserOnStageComponent } from '../../feature/users/user-on-stage/user-on-
 import { UsersModule } from '../../pages/users/users.module';
 import { UserJobPositionComponent } from '../../pages/users/user-job-position/user-job-position.component';
 import { ComponentsModule } from '../../components/components.module';
-import { CardModule } from '../../theme/shared/components';
 import { NgIf } from '@angular/common';
 import { IJobPosition } from '../../pages/users/user-job-position/job-positionin-interface';
 import { TranslateModule } from '@ngx-translate/core';
@@ -48,7 +47,6 @@ import { TranslateModule } from '@ngx-translate/core';
     UsersModule,
     UserJobPositionComponent,
     ComponentsModule,
-    CardModule,
     NgIf,
   ],
 })

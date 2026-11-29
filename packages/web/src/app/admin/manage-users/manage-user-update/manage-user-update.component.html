@@ -7,12 +7,8 @@
   ]"
 />
 <div>
-  <app-card
-    [options]="false"
-    [customHeader]="true"
-    [hidHeader]="true"
-    [logoLoading]="loading"
-  >
+  <section class="console-card loading-div">
+  <div class="console-card__body">
     <div>
       <div class="example-form">
         <div class="mainContent">
@@ -152,6 +148,8 @@
         {{ 'manage_user_update.save_changes' | translate }}
       </button>
     </div>
-  </app-card>
+  </div>
+  <app-loading-logo [isLoading]="loading" />
+  </section>
   <!--<ngx-loading [show]="loading"></ngx-loading>-->
 </div>

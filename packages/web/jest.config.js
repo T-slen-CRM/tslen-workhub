@@ -1,9 +1,9 @@
 module.exports = {
   preset: 'jest-preset-angular',
-  // css-animator ships an ESM-only build; the preset's own default already
-  // carves out .mjs files and @angular/common/locales, extend it rather than
-  // replace it.
-  transformIgnorePatterns: ['node_modules/(?!(.*\\.mjs$|@angular/common/locales/.*\\.js$|css-animator/.*))'],
+  // The preset's own default already carves out .mjs files and
+  // @angular/common/locales; keep that (css-animator, which needed an extra
+  // carve-out, was removed with the Bootstrap card in #27).
+  transformIgnorePatterns: ['node_modules/(?!(.*\\.mjs$|@angular/common/locales/.*\\.js$))'],
   setupFilesAfterEnv: [
     '<rootDir>/src/test-setup/setup-jest.ts',
   ],

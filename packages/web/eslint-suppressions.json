@@ -103,7 +103,7 @@
       "count": 1
     },
     "@typescript-eslint/no-explicit-any": {
-      "count": 5
+      "count": 4
     }
   },
   "src/app/components/autocomplete/autocomplete/autocomplete.component.ts": {
@@ -150,20 +150,6 @@
       "count": 4
     },
     "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/app/components/custom-header-page/custom-header-page.component.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
       "count": 1
     },
     "@typescript-eslint/no-explicit-any": {
@@ -499,20 +485,6 @@
       "count": 1
     }
   },
-  "src/app/pages/authentication/auth-change-password/auth-change-password.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
   "src/app/pages/authentication/auth-header/auth-header.component.ts": {
     "@angular-eslint/no-empty-lifecycle-method": {
       "count": 1
@@ -527,11 +499,6 @@
       "count": 2
     }
   },
-  "src/app/pages/authentication/auth-reset-password/auth-reset-password.component.html": {
-    "@angular-eslint/template/elements-content": {
-      "count": 1
-    }
-  },
   "src/app/pages/authentication/auth-reset-password/auth-reset-password.component.ts": {
     "@angular-eslint/prefer-inject": {
       "count": 2
@@ -540,11 +507,6 @@
       "count": 1
     },
     "@angular-eslint/prefer-standalone": {
-      "count": 1
-    }
-  },
-  "src/app/pages/authentication/auth-signin/auth-signin.component.html": {
-    "@angular-eslint/template/elements-content": {
       "count": 1
     }
   },
@@ -560,11 +522,6 @@
     },
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    }
-  },
-  "src/app/pages/authentication/auth-signup/auth-signup.component.html": {
-    "@angular-eslint/template/elements-content": {
-      "count": 1
     }
   },
   "src/app/pages/authentication/auth-signup/auth-signup.component.ts": {
@@ -592,11 +549,6 @@
       "count": 1
     },
     "@angular-eslint/prefer-standalone": {
-      "count": 1
-    }
-  },
-  "src/app/pages/authentication/reset-password/reset-password.component.html": {
-    "@angular-eslint/template/elements-content": {
       "count": 1
     }
   },
@@ -816,7 +768,7 @@
   },
   "src/app/pages/tasks-manager/tasks-manager.component.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 5
+      "count": 4
     },
     "@angular-eslint/prefer-on-push-component-change-detection": {
       "count": 1
@@ -985,20 +937,6 @@
   },
   "src/app/theme/layout/admin/admin.component.ts": {
     "@angular-eslint/prefer-inject": {
-      "count": 5
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/configuration/configuration.component.ts": {
-    "@angular-eslint/prefer-inject": {
       "count": 2
     },
     "@angular-eslint/prefer-on-push-component-change-detection": {
@@ -1006,203 +944,6 @@
     },
     "@angular-eslint/prefer-standalone": {
       "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
-    }
-  },
-  "src/app/theme/layout/admin/nav-bar/nav-bar.component.html": {
-    "@angular-eslint/template/alt-text": {
-      "count": 2
-    }
-  },
-  "src/app/theme/layout/admin/nav-bar/nav-bar.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 2
-    },
-    "@angular-eslint/prefer-inject": {
-      "count": 3
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/app/theme/layout/admin/nav-bar/nav-left/nav-left.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
-  "src/app/theme/layout/admin/nav-bar/nav-left/nav-search/nav-search.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
-  "src/app/theme/layout/admin/nav-bar/nav-right/nav-right.component.html": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/nav-bar/nav-right/nav-right.component.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 5
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-collapse/nav-collapse.component.html": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 3
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-collapse/nav-collapse.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-for-of": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-content.component.html": {
-    "@angular-eslint/template/elements-content": {
-      "count": 2
-    },
-    "@angular-eslint/template/eqeqeq": {
-      "count": 7
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-content.component.ts": {
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-inject": {
-      "count": 6
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
-    },
-    "@typescript-eslint/prefer-for-of": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-group/nav-group.component.html": {
-    "@angular-eslint/template/eqeqeq": {
-      "count": 3
-    },
-    "@angular-eslint/template/label-has-associated-control": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-group/nav-group.component.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 2
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-item/nav-item.component.html": {
-    "@angular-eslint/template/prefer-control-flow": {
-      "count": 8
-    }
-  },
-  "src/app/theme/layout/admin/navigation/nav-content/nav-item/nav-item.component.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 3
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-for-of": {
-      "count": 2
-    }
-  },
-  "src/app/theme/layout/admin/navigation/navigation.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/no-output-on-prefix": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/app/theme/layout/admin/navigation/navigation.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-declaration-merging": {
-      "count": 2
     }
   },
   "src/app/theme/layout/auth/auth.component.ts": {
@@ -1219,130 +960,11 @@
       "count": 2
     }
   },
-  "src/app/theme/shared/components/alert/alert.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
-  "src/app/theme/shared/components/breadcrumb/breadcrumb.component.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 5
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    }
-  },
-  "src/app/theme/shared/components/card/card.component.html": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 4
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 4
-    }
-  },
-  "src/app/theme/shared/components/card/card.component.ts": {
-    "@angular-eslint/prefer-inject": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    }
-  },
-  "src/app/theme/shared/components/dark-mode-button/dark-mode-button/dark-mode-button.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-inject": {
-      "count": 2
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
   "src/app/theme/shared/components/data-table/data-filter.pipe.ts": {
     "@angular-eslint/prefer-standalone": {
       "count": 1
     },
     "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/app/theme/shared/components/date-picker/date-picker.component.html": {
-    "@angular-eslint/template/elements-content": {
-      "count": 1
-    }
-  },
-  "src/app/theme/shared/components/date-picker/date-picker.component.ts": {
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    },
-    "no-self-assign": {
-      "count": 2
-    }
-  },
-  "src/app/theme/shared/components/modal/animation-modal/animation-modal.component.html": {
-    "@angular-eslint/template/click-events-have-key-events": {
-      "count": 1
-    },
-    "@angular-eslint/template/interactive-supports-focus": {
-      "count": 1
-    }
-  },
-  "src/app/theme/shared/components/modal/animation-modal/animation-modal.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
-  "src/app/theme/shared/components/modal/ui-modal/ui-modal.component.ts": {
-    "@angular-eslint/no-empty-lifecycle-method": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-on-push-component-change-detection": {
-      "count": 1
-    },
-    "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
       "count": 2
     }
   },
@@ -1396,11 +1018,6 @@
       "count": 1
     },
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/app/theme/shared/full-screen/toggle-full-screen.ts": {
-    "@angular-eslint/prefer-standalone": {
       "count": 1
     }
   },
@@ -1714,9 +1331,6 @@
       "count": 1
     },
     "@angular-eslint/prefer-standalone": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
       "count": 1
     }
   },

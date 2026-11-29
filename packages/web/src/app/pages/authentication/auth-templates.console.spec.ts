@@ -5,13 +5,11 @@ import { join } from 'path';
 // not Bootstrap. A page counts as migrated only when no Bootstrap classes remain.
 const BOOTSTRAP_CLASS = /^(row|card|col(-[a-z]+)?-\d+|card-body|img-fluid|alert|alert-danger|form-control|input-group|btn(-[a-z]+)?|m[trblxy]?-\d|p[trblxy]?-\d|f-w-\d+|align-items-[a-z]+|text-center)$/;
 
-// Routed but never declared in any module, so it can't render: a dead stub, left as is.
-const DEAD_STUBS = ['auth-change-password'];
 
 function templates(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return DEAD_STUBS.includes(name) ? [] : templates(path);
+    if (statSync(path).isDirectory()) return templates(path);
     return name.endsWith('.html') ? [path] : [];
   });
 }

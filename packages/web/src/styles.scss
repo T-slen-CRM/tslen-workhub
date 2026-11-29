@@ -5,14 +5,15 @@
 // Material tokens (components/ag-grid-table/app-grid-theme.ts, ADR 0002).
 /* You can add global styles to this file, and also import other style files */
 
-/* SCSS */
-@use "scss/angular-calendar/angular-calendar.scss";
-@use "scss/style";
+// Order matters: theme tokens and base styles first, then third-party CSS,
+// then our overrides of it, then the console building blocks.
 @use "src/app/theme/m3-theme";
-@use "src/app/shell/console";
-/* angular-cli file: src/styles.css */
+@use "src/app/shell/reboot";
 @use "angular-calendar/css/angular-calendar.css" as angular-calendar-css;
 @use "flatpickr/dist/flatpickr.css";
+@use "scss/angular-calendar/angular-calendar.scss";
+@use "scss/style";
+@use "src/app/shell/console";
 
 // Google Meet-style design tokens for the call UI (pre-join-lobby,
 // meeting-room, the legacy call.component, and the call-request dialogs).

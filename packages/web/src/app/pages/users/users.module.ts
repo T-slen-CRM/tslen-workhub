@@ -6,7 +6,6 @@ import {UserGroupComponent} from "./user-group/user-group.component";
 import {ComponentsModule} from "../../components/components.module";
 import {MatInputModule} from "@angular/material/input";
 import {MatSelectModule} from "@angular/material/select";
-import {CardModule} from "../../theme/shared/components";
 import { ReactiveFormsModule} from "@angular/forms";
 import {MatButtonModule} from "@angular/material/button";
 import {DaysOffFormComponent} from "../../tslen-components/days-off-form/days-off-form.component";
@@ -43,7 +42,6 @@ import { ApiTokenCardComponent } from './api-token-card/api-token-card.component
         ComponentsModule,
         MatInputModule,
         MatSelectModule,
-        CardModule,
         ReactiveFormsModule,
         MatButtonModule,
         DaysOffFormComponent,

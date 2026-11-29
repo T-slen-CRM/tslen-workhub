@@ -2,7 +2,6 @@ import { PageHeaderComponent } from '../../shell/page-header/page-header.compone
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {CommonScheduleRoutingModule} from "./common-schedule-routing.module";
-import {CardModule} from "../../theme/shared/components";
 import {CommonScheduleComponent} from "./common-schedule/common-schedule.component";
 import {ComponentsModule} from "../../components/components.module";
 import {TslenComponentsModule} from "../../tslen-components/tslen-components.module";
@@ -28,7 +27,6 @@ import { TranslateModule } from '@ngx-translate/core';
         TranslateModule,
         CommonModule,
         CommonScheduleRoutingModule,
-        CardModule,
         ComponentsModule,
         TslenComponentsModule,
         FlatpickrModule.forRoot(),

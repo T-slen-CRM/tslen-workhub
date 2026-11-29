@@ -1,3 +1,5 @@
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import {
   Component,
   DestroyRef,
@@ -22,7 +24,7 @@ import { NotificationModalComponent } from '../../theme/shared/components/notifi
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [CommonModule, MatBadgeModule, MatMenuModule, TranslateModule],
+  imports: [CommonModule, MatBadgeModule, MatButtonModule, MatIconModule, MatMenuModule, TranslateModule],
   templateUrl: './notification-bell.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './notification-bell.component.scss',

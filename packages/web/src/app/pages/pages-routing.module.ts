@@ -1,3 +1,4 @@
+import { PAGE_HEADER_ROUTE_DATA } from '../shell/page-header/page-header-route';
 import {RouterModule, Routes} from '@angular/router';
 import {UserProfileComponent} from "./users/user-profile/user-profile.component";
 import {NgModule} from "@angular/core";
@@ -42,7 +43,7 @@ const routes: Routes = [
         loadChildren: () => import('./call/call.module').then(module => module.CallModule)
       },
       {
-        path: 'manage-users', component: ManageUsersComponent, data: { animation: 'ManageUsersComponent'}
+        path: 'manage-users', component: ManageUsersComponent, data: { animation: 'ManageUsersComponent', ...PAGE_HEADER_ROUTE_DATA }
       },
       {
         path: 'meet', component: MeetComponent, data: { animation: 'MeetComponent'}

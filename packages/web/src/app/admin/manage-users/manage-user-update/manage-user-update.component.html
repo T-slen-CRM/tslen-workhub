@@ -1,9 +1,12 @@
+<app-page-header
+  [heading]="mainHeaderPage"
+  [breadcrumbs]="[
+    { label: 'navigation.work' | translate },
+    { label: 'navigation.people' | translate, link: '/pages/manage-users' },
+    { label: mainHeaderPage }
+  ]"
+/>
 <div>
-  <app-custom-header-page
-    [mainHeader]="mainHeaderPage"
-    [headerRoutes]="headerRoutes"
-  ></app-custom-header-page>
-  <br />
   <app-card
     [options]="false"
     [customHeader]="true"
@@ -12,15 +15,15 @@
   >
     <div>
       <div class="example-form">
-        <div class="card mb-3 mainContent">
+        <div class="mainContent">
           <form [formGroup]="form">
-            <div class="row">
-              <div class="col-md-4 col-sm-4">
+            <div class="user-update-grid">
+              <div>
                 <div style="max-height: 300px">
-                  <img src="{{ userAvatar }}" alt="..." class="img-fluid" />
+                  <img src="{{ userAvatar }}" alt="..." class="user-update-avatar" />
                 </div>
               </div>
-              <div class="col-md-4 col-sm-4 user-settings">
+              <div class="user-settings">
                 <div>
                   <mat-form-field class="mat-text-field">
                     <input
@@ -87,7 +90,7 @@
                   </mat-form-field>
                 </div>
               </div>
-              <div class="col-md-4 col-sm-4 user-settings">
+              <div class="user-settings">
                 <div>
                   <mat-form-field class="mat-text-field">
                     <input

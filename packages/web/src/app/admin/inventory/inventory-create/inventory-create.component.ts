@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 
+import { PageHeaderComponent } from '../../../shell/page-header/page-header.component';
 import { ComponentsModule } from '../../../components/components.module';
 import { DateTimeInputComponent } from '../../../feature/date-time-input/date-time-input.component';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -24,6 +25,7 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-inventory-create',
   imports: [
+    PageHeaderComponent,
     ComponentsModule,
     DateTimeInputComponent,
     FormsModule,

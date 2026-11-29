@@ -23,3 +23,15 @@
   //justify-content: space-around;
 
 }
+
+.user-update-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 24px;
+}
+
+.user-update-avatar {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}

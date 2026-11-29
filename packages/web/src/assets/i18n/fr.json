@@ -426,6 +426,7 @@
     }
   },
     "inventory": {
+      "page": {"create": "Nouvel élément d’inventaire", "edit": "Modifier l’élément d’inventaire"},
         "list": {
             "add_new": "Ajouter nouveau",
             "column_id": "ID",

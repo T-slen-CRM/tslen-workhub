@@ -1,17 +1,21 @@
 .main-inventory-create {
   .mat-text-field {
-    width: 35%;
+    width: 100%;
+    max-width: 560px;
   }
   .mat-textarea-field {
-    width: 35%;
+    width: 100%;
+    max-width: 560px;
   }
   .mid-text-field {
     display: flex;
     gap: 10px;
-    width: 35%;
+    width: 100%;
+    max-width: 560px;
   }
   .mid-text-field-full {
-    width: 35%;
+    width: 100%;
+    max-width: 560px;
     display: flex;
     gap: 10px;
   }

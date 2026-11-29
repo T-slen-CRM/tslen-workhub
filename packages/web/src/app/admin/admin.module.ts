@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../shell/page-header/page-header.component';
 import { NgModule } from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {SharedModule} from "../theme/shared/shared.module";
@@ -34,6 +35,7 @@ import { TranslateModule } from '@ngx-translate/core';
 @NgModule({
     imports: [
         TranslateModule,
+        PageHeaderComponent,
         CommonModule,
         SharedModule,
         DirectivesModule,

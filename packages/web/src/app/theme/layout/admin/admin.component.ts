@@ -15,6 +15,10 @@ import { ActiveMeetingCallService } from '../../../pages/live-kit/active-meeting
 import { AuthenticationService } from '../../../services/auth.service';
 import { ShellStateService } from '../../../shell/shell-state.service';
 import { visibleNavGroups } from '../../../shell/shell-navigation';
+import { routeHasPageHeader } from '../../../shell/page-header/page-header-route';
+import { NavigationEnd, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs/operators';
 
 /** Dialog result when the invite stopped ringing elsewhere: nothing is sent back to the server. */
 const ENDED_ELSEWHERE = 'ended-elsewhere';
@@ -37,6 +41,16 @@ export class AdminComponent {
   protected readonly shell = inject(ShellStateService);
   private readonly caller = inject(AuthenticationService).authDataSignal;
   readonly navGroups = computed(() => visibleNavGroups(this.caller().role));
+  private readonly router = inject(Router);
+  /** Pages not yet on <app-page-header> still get the legacy breadcrumb/title. */
+  readonly showLegacyBreadcrumb = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => !routeHasPageHeader(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: true },
+  );
 
   private dialogRef?: MatDialogRef<IncomingCallComponent, boolean | typeof ENDED_ELSEWHERE>;
   private ringingInviteId?: string;

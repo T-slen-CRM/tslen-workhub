@@ -16,7 +16,9 @@
       <main id="shell-main" class="shell__main" tabindex="-1">
         <!-- Legacy title/breadcrumb for pages not yet on <app-page-header>
              (removed once every page is migrated, #24-#26). -->
-        <app-breadcrumb></app-breadcrumb>
+        @if (showLegacyBreadcrumb()) {
+          <app-breadcrumb></app-breadcrumb>
+        }
         <router-outlet></router-outlet>
       </main>
     </mat-sidenav-content>

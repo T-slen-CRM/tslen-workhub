@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import { canImpersonate } from './can-impersonate.util';
 import {
   Component,
@@ -38,6 +39,7 @@ import { TranslateModule } from '@ngx-translate/core';
   styleUrls: ['./manage-users.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    PageHeaderComponent,
     TranslateModule,
     PermissionsVisualizationDirective,
     MatTabsModule,

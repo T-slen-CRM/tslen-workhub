@@ -1,6 +1,14 @@
-.main-company-rules-container{
-  padding: 20px;
-  .company-rules-scheduler-checkbox{
-    margin-bottom: 7.5px;
+.main-company-rules-container {
+  .company-rules-scheduler-checkbox {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .console-card__title + * {
+    margin-top: 16px;
+  }
+
+  .console-card__title:not(:first-child) {
+    margin-top: 24px;
   }
 }

@@ -420,6 +420,7 @@
       }
     },
     "inventory": {
+      "page": {"create": "New inventory item", "edit": "Edit inventory item"},
         "list": {
             "add_new": "Add new",
             "column_id": "ID",

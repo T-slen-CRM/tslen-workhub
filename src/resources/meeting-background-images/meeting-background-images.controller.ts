@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, MaxFileSizeValidator, ParseFilePipe, ParseIntPipe, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { AuthOnly } from '../../common/access/access.decorators';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { Request } from 'express';
@@ -13,11 +14,15 @@ export class MeetingBackgroundImagesController {
     constructor (private readonly meetingBackgroundImagesService: MeetingBackgroundImagesService) {}
 
     @Get()
+    // Owner-only: the service acts on the caller's own rows (404 otherwise).
+    @AuthOnly()
     findAll (@User() user: Users): Promise<MeetingBackgroundImage[]> {
         return this.meetingBackgroundImagesService.findAllForUser(user.id);
     }
 
     @Post()
+    // Owner-only: the service acts on the caller's own rows (404 otherwise).
+    @AuthOnly()
     @UseInterceptors(FileInterceptor('file', {
         storage: diskStorage({
             destination: './upload/meeting-background-images',
@@ -38,6 +43,8 @@ export class MeetingBackgroundImagesController {
     }
 
     @Delete(':id')
+    // Owner-only: the service acts on the caller's own rows (404 otherwise).
+    @AuthOnly()
     remove (
         @Param('id', ParseIntPipe) id: number,
         @User() user: Users,

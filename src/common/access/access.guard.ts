@@ -1,22 +1,25 @@
 import {
     CanActivate,
     ExecutionContext,
+    ForbiddenException,
     Injectable,
     Logger,
     NotFoundException,
     UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { Role } from '@tslen-workhub/shared';
 import { IS_PUBLIC_KEY } from '../../resources/auth/decorators/public.guard';
 import { AccessEvaluator } from './access-evaluator.service';
 import { ACCESS_KEY, AUTH_ONLY_KEY, TENANT_LIST_KEY } from './access.decorators';
-import { AccessSpec } from './access.types';
+import { AccessSpec, Caller } from './access.types';
 import { CallerService } from './caller.service';
+import { ROLES_KEY } from '../guards/roles/roles.decorator';
+import { isSuperadmin } from './tenant.util';
 
 @Injectable()
 export class AccessGuard implements CanActivate {
     private readonly logger = new Logger(AccessGuard.name);
-    private readonly warned = new Set<string>();
 
     constructor (
         private readonly reflector: Reflector,
@@ -29,7 +32,13 @@ export class AccessGuard implements CanActivate {
             return true;
         }
         const targets = [context.getHandler(), context.getClass()];
+        const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES_KEY, targets);
         if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) {
+            // @Roles needs a caller, which a public route never loads: refuse
+            // the contradiction instead of serving the route to anyone.
+            if (roles) {
+                throw new ForbiddenException('@Roles on a public route');
+            }
             return true;
         }
 
@@ -44,6 +53,12 @@ export class AccessGuard implements CanActivate {
         }
         request.caller = caller;
 
+        // Roles come from the caller just re-read from the DB, never from the
+        // JWT: a demoted or deactivated user's token still carries the old role.
+        if (roles && !this.hasRole(caller, roles)) {
+            throw new ForbiddenException();
+        }
+
         const spec = this.reflector.getAllAndOverride<AccessSpec | undefined>(ACCESS_KEY, targets);
         if (spec) {
             // The resolved owner stays on the request so a handler can read
@@ -53,17 +68,29 @@ export class AccessGuard implements CanActivate {
             return true;
         }
 
-        const declared =
-            this.reflector.getAllAndOverride<boolean>(TENANT_LIST_KEY, targets) ||
-            this.reflector.getAllAndOverride<boolean>(AUTH_ONLY_KEY, targets);
+        const tenantList = this.reflector.getAllAndOverride<boolean>(TENANT_LIST_KEY, targets);
+        if (tenantList && isSuperadmin(caller)) {
+            // List queries are scoped to the caller's company and a superadmin
+            // has none (ADR 0001); unscoped lists wait for a superadmin UI.
+            throw new ForbiddenException('Superadmin lists are not supported yet');
+        }
+        const declared = tenantList || this.reflector.getAllAndOverride<boolean>(AUTH_ONLY_KEY, targets);
         if (!declared) {
-            const name = `${context.getClass().name}.${context.getHandler().name}`;
-            if (!this.warned.has(name)) {
-                this.warned.add(name);
-                this.logger.warn(`Handler without access declaration: ${name}`);
-            }
+            // Deny by default: every HTTP route must declare @SkipAuth,
+            // @AuthOnly, @Access or @TenantList (see the route-coverage test).
+            // WebSocket handlers are not checked here yet (Plan 4).
+            this.logger.warn(`Denied handler without access declaration: ${context.getClass().name}.${context.getHandler().name}`);
+            throw new ForbiddenException();
         }
         return true;
+    }
+
+    /** A superadmin acts as a company admin, so it passes wherever Admin does. */
+    private hasRole (caller: Caller, roles: Role[]): boolean {
+        if (roles.includes(caller.role)) {
+            return true;
+        }
+        return isSuperadmin(caller) && roles.includes(Role.Admin);
     }
 
     private readTarget (spec: AccessSpec, request: Record<string, any>): number | Record<string, unknown> {

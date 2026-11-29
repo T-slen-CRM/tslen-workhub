@@ -131,9 +131,9 @@ describe('NotificationsController', () => {
             const created = [{ id: 1 }] as Notification[];
             service.createBroadcast.mockResolvedValue(created);
 
-            const result = await controller.createBroadcast(dtos as never);
+            const result = await controller.createBroadcast(dtos as never, { id: 1, role: Role.Manager, companyId: 4, email: 'm@example.com' });
 
-            expect(service.createBroadcast).toHaveBeenCalledWith(dtos);
+            expect(service.createBroadcast).toHaveBeenCalledWith(dtos, 4);
             expect(result).toBe(created);
         });
 

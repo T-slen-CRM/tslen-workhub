@@ -1,12 +1,14 @@
 import { Role } from '@tslen-workhub/shared';
 
-export type AccessAction = 'read' | 'write' | 'delete' | 'manage' | 'create';
+export type AccessAction = 'read' | 'write' | 'delete' | 'manage' | 'create' | 'impersonate';
 
 export interface Caller {
     id: number;
     role: Role;
     companyId: number | null;
     email: string;
+    /** Set when a superadmin is being evaluated as the Company admin of a record's Company. */
+    viaSuperadmin?: true;
 }
 
 export interface Owner {

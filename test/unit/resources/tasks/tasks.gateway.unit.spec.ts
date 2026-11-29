@@ -13,6 +13,7 @@ import { mockedTask } from '../../../shared/task';
 import { AuditLogWsInterceptor } from '../../../../src/common/interceptors/audit-log-ws.interceptor';
 import { AuditLogBufferService } from '../../../../src/resources/audit-log/audit-log-buffer.service';
 import { AuthGuard } from '../../../../src/resources/auth/guards/auth.guard';
+import { UserAccessNotifier } from '../../../../src/common/access/user-access-notifier.service';
 import { CallerService } from '../../../../src/common/access/caller.service';
 import { AccessEvaluator } from '../../../../src/common/access/access-evaluator.service';
 import { Caller } from '../../../../src/common/access/access.types';
@@ -75,6 +76,7 @@ describe('TasksGateway', () => {
                     },
                 },
                 { provide: CallerService, useValue: { load: jest.fn() } },
+                { provide: UserAccessNotifier, useValue: { onChange: jest.fn() } },
                 { provide: AccessEvaluator, useValue: { authorize: jest.fn() } },
                 {
                     provide: TaskProjectRepository,
@@ -397,6 +399,75 @@ describe('TasksGateway', () => {
         it('emits nothing for a projectless task with no resolvable audience', () => {
             gateway.broadcastTask(TasksEvents.UPDATE, task({ id: 1, projectId: null, createdBy: 'legacy@example.com' }));
             expect(server.to).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('resyncUser (role / Company / active change)', () => {
+        it('rebuilds the user\'s project rooms and leaves other users\' sockets alone', async () => {
+            const mine = socket({ data: { callerId: 12 }, rooms: new Set(['sid', 'user:12', 'project:3', 'project:4']) });
+            const other = socket({ data: { callerId: 13 }, rooms: new Set(['project:3']) });
+            server.fetchSockets.mockResolvedValue([mine, other]);
+            projects.findAccessibleProjectIds.mockResolvedValue([4, 5]);
+
+            await gateway.resyncUser(12);
+
+            expect(projects.findAccessibleProjectIds).toHaveBeenCalledWith(caller);
+            expect(mine.leave).toHaveBeenCalledWith('project:3');
+            expect(mine.leave).not.toHaveBeenCalledWith('project:4');
+            expect(mine.leave).not.toHaveBeenCalledWith('user:12');
+            expect(mine.join).toHaveBeenCalledWith('project:5');
+            expect(mine.join).not.toHaveBeenCalledWith('project:4');
+            expect(other.leave).not.toHaveBeenCalled();
+            expect(other.join).not.toHaveBeenCalled();
+        });
+
+        it('disconnects every socket of a user who is now inactive', async () => {
+            const a = socket({ data: { callerId: 12 } });
+            const b = socket({ data: { callerId: 12 } });
+            server.fetchSockets.mockResolvedValue([a, b]);
+            callerService.load.mockResolvedValue(null);
+
+            await gateway.resyncUser(12);
+
+            expect(a.disconnect).toHaveBeenCalledWith(true);
+            expect(b.disconnect).toHaveBeenCalledWith(true);
+            expect(projects.findAccessibleProjectIds).not.toHaveBeenCalled();
+        });
+
+        it('does nothing when the user has no open socket', async () => {
+            server.fetchSockets.mockResolvedValue([socket({ data: { callerId: 13 } })]);
+            await gateway.resyncUser(12);
+            expect(callerService.load).not.toHaveBeenCalled();
+        });
+
+        it('is wired to UserAccessNotifier on module init', async () => {
+            const notifier = { onChange: jest.fn() };
+            (gateway as unknown as { userAccessNotifier: unknown }).userAccessNotifier = notifier;
+            gateway.onModuleInit();
+            const listener = notifier.onChange.mock.calls[0][0];
+            const resync = jest.spyOn(gateway, 'resyncUser').mockResolvedValue();
+            await listener(12);
+            expect(resync).toHaveBeenCalledWith(12);
+        });
+    });
+
+    describe('sweepInactiveSockets (last day in Company passed, no event)', () => {
+        it('loads each connected user once and disconnects only the inactive ones', async () => {
+            const active = socket({ data: { callerId: 12 } });
+            const goneA = socket({ data: { callerId: 13 } });
+            const goneB = socket({ data: { callerId: 13 } });
+            const anonymous = socket({ data: {} });
+            server.fetchSockets.mockResolvedValue([active, goneA, goneB, anonymous]);
+            callerService.load.mockImplementation(async (id: number) => (id === 12 ? caller : null));
+
+            await gateway.sweepInactiveSockets();
+
+            expect(callerService.load).toHaveBeenCalledTimes(2);
+            expect(active.disconnect).not.toHaveBeenCalled();
+            expect(goneA.disconnect).toHaveBeenCalledWith(true);
+            expect(goneB.disconnect).toHaveBeenCalledWith(true);
+            // Still mid-handshake: handleConnection admits or disconnects it itself.
+            expect(anonymous.disconnect).not.toHaveBeenCalled();
         });
     });
 

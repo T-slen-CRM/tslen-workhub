@@ -6,7 +6,13 @@ import { Users } from '../users/entities/users.entity';
 import { Notification } from './entities/notification.entity';
 import { Roles } from '../../common/guards/roles/roles.decorator';
 import { Role } from '@tslen-workhub/shared';
+import { AuthOnly } from '../../common/access/access.decorators';
+import { CurrentCaller } from '../../common/access/caller.decorator';
+import { Caller } from '../../common/access/access.types';
 
+// Every route only touches the caller's own notifications, except the Staff
+// broadcast, whose recipients the service limits to the caller's Company.
+@AuthOnly()
 @Controller('notifications')
 export class NotificationsController {
     constructor (private readonly notificationsService: NotificationsService) {}
@@ -62,7 +68,8 @@ export class NotificationsController {
     @HttpCode(HttpStatus.OK)
     createBroadcast (
         @Body(new ParseArrayPipe({ items: CreateNotificationDto })) dtos: CreateNotificationDto[],
+        @CurrentCaller() caller: Caller,
     ): Promise<Notification[]> {
-        return this.notificationsService.createBroadcast(dtos);
+        return this.notificationsService.createBroadcast(dtos, caller.companyId);
     }
 }

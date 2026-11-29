@@ -1,3 +1,4 @@
+import { UsersPolicy } from './users.policy';
 import { Module } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
@@ -52,6 +53,7 @@ import { InventoryByUserHistory } from '../inventory/entities/inventory-by-user-
     providers: [
         UsersService,
         UsersRepository,
+        UsersPolicy,
         JwtService,
         ErrorService,
         SlackService

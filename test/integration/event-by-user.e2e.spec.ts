@@ -11,7 +11,6 @@ import { EventsByUserService } from '../../src/resources/events-by-user/events-b
 import { EventsByUserRepository } from '../../src/resources/events-by-user/events-by-user.repository';
 import { ErrorService } from '../../src/common/services/error/error.service';
 import { SlackService } from '../../src/common/services/slack/slack.service';
-import { PermissionGuard } from '../../src/common/guards/permissioon/permission.guard';
 import { GoogleService } from '../../src/common/services/google/google.service';
 
 describe('EventByUserController (e2e)', () => {
@@ -21,7 +20,6 @@ describe('EventByUserController (e2e)', () => {
         req.user = mockUser;
         return true;
     } };
-    const mockedPermissionGuard = { canActivate: () => {return true;} };
 
     beforeEach(async () => {
         const moduleFixture: TestingModule = await Test
@@ -76,11 +74,15 @@ describe('EventByUserController (e2e)', () => {
                 ],
             })
             .overrideGuard(AuthGuard).useValue(mockedAuthGuard)
-            .overrideGuard(PermissionGuard).useValue(mockedPermissionGuard)
             .compile();
 
         // usersController = moduleFixture.get<UsersController>(UsersController);
         app = moduleFixture.createNestApplication();
+        // AccessGuard isn't part of this module; set the caller it would load.
+        app.use((req: { caller?: unknown }, _res: unknown, next: () => void) => {
+            req.caller = { id: mockUser.id, role: mockUser.role, companyId: mockUser.companyId, email: mockUser.email };
+            next();
+        });
         await app.init();
     });
 

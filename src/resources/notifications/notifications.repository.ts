@@ -2,6 +2,8 @@ import { BaseAbstractRepository } from '../../common/repositories/base/base.abst
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Notification } from './entities/notification.entity';
+import { Users } from '../users/entities/users.entity';
+import { activeUserCondition } from '../users/utils/active-user-condition.util';
 
 export class NotificationsRepository extends BaseAbstractRepository<Notification> {
     constructor (
@@ -24,5 +26,14 @@ export class NotificationsRepository extends BaseAbstractRepository<Notification
 
     createMany (notifications: Partial<Notification>[]): Promise<Notification[]> {
         return this.notificationsRepository.save(notifications);
+    }
+
+    /** How many of `userIds` are active users of `companyId`. */
+    countActiveRecipients (userIds: number[], companyId: number): Promise<number> {
+        return this.notificationsRepository.manager.createQueryBuilder(Users, 'u')
+            .where('"u"."id" IN (:...userIds)', { userIds })
+            .andWhere('"u"."companyId" = :companyId', { companyId })
+            .andWhere(activeUserCondition('u'))
+            .getCount();
     }
 }

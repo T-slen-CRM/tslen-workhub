@@ -8,7 +8,6 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './guards/auth.guard';
 import { SlackService } from '../../common/services/slack/slack.service';
 import { ErrorService } from '../../common/services/error/error.service';
-import { RolesGuard } from '../../common/guards/roles/roles.guard';
 import { MailService } from '../../common/services/mail/mail.service';
 import { GoogleService } from '../../common/services/google/google.service';
 
@@ -30,10 +29,6 @@ import { GoogleService } from '../../common/services/google/google.service';
         AuthService,
         AuthGuard,
         { provide: APP_GUARD, useExisting: AuthGuard },
-        {
-            provide: APP_GUARD,
-            useClass: RolesGuard,
-        },
         SlackService,
         ErrorService,
         MailService,

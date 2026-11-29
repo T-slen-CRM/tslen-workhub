@@ -6,6 +6,7 @@ import { DatabaseModule } from './common/database/database.module';
 import { UsersModule } from './resources/users/users.module';
 import { AuthModule } from './resources/auth/auth.module';
 import { AccessModule } from './common/access/access.module';
+import { UserAccessNotifierModule } from './common/access/user-access-notifier.module';
 import { PostsModule } from './resources/posts/posts.module';
 import { EventsByUserModule } from './resources/events-by-user/events-by-user.module';
 import { JobPositionModule } from './resources/job-position/job-position.module';
@@ -39,6 +40,7 @@ import { AuditLogMiddleware } from './common/middlewares/audit-log.middleware';
         }),
         ConfigModule.forRoot({ isGlobal: true }),
         DatabaseModule,
+        UserAccessNotifierModule,
         UsersModule,
         AuthModule,
         AccessModule,

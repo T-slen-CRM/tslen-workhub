@@ -1,33 +1,44 @@
-import { UserGroupController } from '../../../../src/resources/user-group/user-group.controller';
 import { TestBed } from '@automock/jest';
+import { Role } from '@tslen-workhub/shared';
+import { UserGroupController } from '../../../../src/resources/user-group/user-group.controller';
+import { UserGroupService } from '../../../../src/resources/user-group/user-group.service';
+import { UserGroupRepository } from '../../../../src/resources/user-group/user-group.repository';
 import { UserGroup } from '../../../../src/resources/user-group/entities/user-group.entity';
 import { CreateUserGroupDto } from '../../../../src/resources/user-group/dto/create-user-group.dto';
-import { mockUser } from '../../../shared/users';
-import { Users } from '../../../../src/resources/users/entities/users.entity';
+import { Caller } from '../../../../src/common/access/access.types';
+import { ACCESS_KEY, TENANT_LIST_KEY } from '../../../../src/common/access/access.decorators';
+
+const caller: Caller = { id: 1, role: Role.Manager, companyId: 4, email: 'm@example.com' };
 
 describe('UserGroupController', () => {
     let controller: UserGroupController;
-    const mockedGroup = { id: 1, name: '' } as UserGroup;
+    let service: jest.Mocked<UserGroupService>;
+    let repository: jest.Mocked<UserGroupRepository>;
 
-    beforeEach(async () => {
-        const { unit } = TestBed.create(UserGroupController).compile();
+    beforeEach(() => {
+        const { unit, unitRef } = TestBed.create(UserGroupController).compile();
         controller = unit;
+        service = unitRef.get(UserGroupService);
+        repository = unitRef.get(UserGroupRepository);
     });
 
-    it('should be defined', () => {
-        expect(controller).toBeDefined();
+    it('create: Company comes from the caller, nested relations are dropped', async () => {
+        service.create.mockResolvedValue({ id: 1 } as UserGroup);
+        await controller.create({
+            name: 'Devs', permissions: 'manager', companyId: 99, id: 5,
+            userRelationToGroups: [{ userId: 77 }], company: { id: 99 },
+        } as unknown as CreateUserGroupDto, caller);
+        expect(service.create).toHaveBeenCalledWith({ name: 'Devs', permissions: 'manager', companyId: 4 });
     });
-    it('should create new group', async () => {
-        jest.spyOn(controller, 'create').mockResolvedValue(mockedGroup);
-        const result = await controller.create(mockedGroup as unknown as CreateUserGroupDto);
-        expect(controller.create).toHaveBeenCalled();
-        expect(result).toEqual(mockedGroup);
+
+    it('findAll: only the caller\'s Company', async () => {
+        repository.findAllForCompany.mockResolvedValue([]);
+        await controller.findAll(caller);
+        expect(repository.findAllForCompany).toHaveBeenCalledWith(4);
     });
-    it('should find all groups', async () => {
-        const mockResponse = [mockedGroup];
-        jest.spyOn(controller, 'findAll').mockResolvedValue(mockResponse);
-        const result = await controller.findAll(mockUser as unknown as Users);
-        expect(controller.findAll).toHaveBeenCalled();
-        expect(result).toEqual(mockResponse);
+
+    it('declarations', () => {
+        expect(Reflect.getMetadata(ACCESS_KEY, UserGroupController.prototype.create)).toMatchObject({ resource: 'userGroup', action: 'create' });
+        expect(Reflect.getMetadata(TENANT_LIST_KEY, UserGroupController.prototype.findAll)).toBe(true);
     });
 });

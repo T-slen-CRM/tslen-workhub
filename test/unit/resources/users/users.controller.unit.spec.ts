@@ -259,4 +259,29 @@ describe('UsersController', () => {
             expect(create.mock.calls[create.mock.calls.length - 1][0]).toEqual(expect.objectContaining({ role: Role.Manager }));
         });
     });
+
+    describe('relations must stay in the user\'s Company', () => {
+        beforeEach(() => {
+            (userService.create as jest.Mock).mockReset();
+            (userService.update as jest.Mock).mockReset();
+            (userService.assertRelationsInCompany as jest.Mock).mockReset();
+        });
+
+        it('update: checks against the target\'s Company and stops on a foreign relation', async () => {
+            jest.spyOn(userService, 'findPolicyUserById').mockImplementation(async (id: number) =>
+                ({ id, role: id === 1 ? Role.Admin : Role.User, companyId: 4, email: `u${id}@example.com` }));
+            jest.spyOn(userService, 'assertRelationsInCompany').mockRejectedValue(new BadRequestException('invalid relation'));
+            await expect(controller.update({ id: 1 } as Users, 2, { chiefId: 99 } as never)).rejects.toBeInstanceOf(BadRequestException);
+            expect(userService.assertRelationsInCompany).toHaveBeenCalledWith(4, { chiefId: 99 }, 2);
+            expect(userService.update).not.toHaveBeenCalled();
+        });
+
+        it('create: checks against the caller\'s Company and stops on a foreign relation', async () => {
+            jest.spyOn(userService, 'findPolicyUserById').mockResolvedValue({ id: 1, role: Role.Admin, companyId: 4, email: 'a@example.com' });
+            jest.spyOn(userService, 'assertRelationsInCompany').mockRejectedValue(new BadRequestException('invalid relation'));
+            await expect(controller.create({ id: 1 } as Users, { jobPosition: '7' } as never)).rejects.toBeInstanceOf(BadRequestException);
+            expect(userService.assertRelationsInCompany).toHaveBeenCalledWith(4, { jobPosition: '7' }, null);
+            expect(userService.create).not.toHaveBeenCalled();
+        });
+    });
 });

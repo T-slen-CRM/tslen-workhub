@@ -1,3 +1,4 @@
+import { CompanyScopedTable, UserOwnedTable } from './utils/user-relation-refs.util';
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { Users } from './entities/users.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -116,6 +117,21 @@ export class UsersRepository extends BaseAbstractRepository<Users>{
             await transactionalEntityManager.save(userDaysOff);
             return savedUser;
         });
+    }
+    /** How many of `ids` exist in `table` with this companyId (table names come from a fixed union, never input). */
+    async countInCompany (table: CompanyScopedTable, ids: number[], companyId: number): Promise<number> {
+        const rows: { count: string }[] = await this.entityManager.query(
+            `SELECT COUNT(*) AS "count" FROM "${table}" WHERE "id" = ANY($1::int[]) AND "companyId" = $2`,
+            [ids, companyId],
+        );
+        return Number(rows[0]?.count ?? 0);
+    }
+    async countOwnedByUser (table: UserOwnedTable, ids: number[], userId: number): Promise<number> {
+        const rows: { count: string }[] = await this.entityManager.query(
+            `SELECT COUNT(*) AS "count" FROM "${table}" WHERE "id" = ANY($1::int[]) AND "userId" = $2`,
+            [ids, userId],
+        );
+        return Number(rows[0]?.count ?? 0);
     }
     updateOneWithRelations (updateUserDto: UpdateUserDto): Promise<Users> {
         return this.entityManager.transaction(async transactionalEntityManager => {

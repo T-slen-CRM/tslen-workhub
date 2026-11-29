@@ -10,4 +10,12 @@ export class UserGroupRepository extends BaseAbstractRepository<UserGroup>{
     ) {
         super(userGroupRepository);
     }
+
+    /** A null Company sees nothing (TypeORM would drop a null where-value). */
+    async findAllForCompany (companyId: number | null): Promise<UserGroup[]> {
+        if (companyId === null) {
+            return [];
+        }
+        return this.userGroupRepository.find({ where: { companyId } });
+    }
 }

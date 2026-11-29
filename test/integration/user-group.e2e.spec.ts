@@ -28,6 +28,7 @@ describe('User group (e2e)', () => {
                         provide: UserGroupRepository,
                         useValue: {
                             findAll: jest.fn(() => [mockedPartialEntity]),
+                            findAllForCompany: jest.fn(async () => [mockedPartialEntity]),
                             create: jest.fn(() => mockedPartialEntity),
                             update: jest.fn(() => mockedPartialEntity),
                             findOne: jest.fn(() => mockedPartialEntity),
@@ -42,6 +43,11 @@ describe('User group (e2e)', () => {
             .compile();
 
         app = moduleFixture.createNestApplication();
+        // AccessGuard isn't part of this module; set the caller it would load.
+        app.use((req: { caller?: unknown }, _res: unknown, next: () => void) => {
+            req.caller = { id: mockUser.id, role: mockUser.role, companyId: mockUser.companyId, email: mockUser.email };
+            next();
+        });
         await app.init();
     });
 

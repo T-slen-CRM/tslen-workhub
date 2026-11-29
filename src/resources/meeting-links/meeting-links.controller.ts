@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Inject, OnModuleInit, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { AuthOnly } from '../../common/access/access.decorators';
 import { ClientGrpc } from '@nestjs/microservices';
 import { lastValueFrom } from 'rxjs';
 import { Request } from 'express';
@@ -26,6 +27,8 @@ export class MeetingLinksController implements OnModuleInit {
     }
 
     @Post()
+    // Host-only: the service acts on the caller's own links (404 otherwise).
+    @AuthOnly()
     create (
         @Body() dto: CreateMeetingLinkDto,
         @User() user: Users,
@@ -34,11 +37,15 @@ export class MeetingLinksController implements OnModuleInit {
     }
 
     @Get()
+    // Host-only: the service acts on the caller's own links (404 otherwise).
+    @AuthOnly()
     findAll (@User() user: Users) {
         return this.meetingLinksService.findAllForHost(user.id);
     }
 
     @Delete(':id')
+    // Host-only: the service acts on the caller's own links (404 otherwise).
+    @AuthOnly()
     revoke (
         @Param('id', ParseIntPipe) id: number,
         @User() user: Users,

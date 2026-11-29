@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { BaseAbstractService } from '../../common/services/base/base.abstract.service';
 import { NotificationsRepository } from './notifications.repository';
 import { Notification } from './entities/notification.entity';
@@ -30,7 +30,22 @@ export class NotificationsService extends BaseAbstractService<Notification> {
         }
     }
 
-    createBroadcast (notifications: Partial<Notification>[]): Promise<Notification[]> {
+    /**
+     * Staff broadcast: every recipient must be an active user of the sender's
+     * Company. One foreign, inactive or unknown recipient rejects the whole
+     * batch (same 400 for all three, so other Companies' ids can't be probed).
+     */
+    async createBroadcast (notifications: Partial<Notification>[], companyId: number | null): Promise<Notification[]> {
+        const recipients = [...new Set(notifications.map((n) => Number(n.userId)))];
+        if (recipients.length === 0) {
+            return [];
+        }
+        if (companyId === null || recipients.some((id) => !Number.isInteger(id))) {
+            throw new BadRequestException('invalid recipient');
+        }
+        if (await this.repository.countActiveRecipients(recipients, companyId) !== recipients.length) {
+            throw new BadRequestException('invalid recipient');
+        }
         return this.repository.createMany(notifications);
     }
 }

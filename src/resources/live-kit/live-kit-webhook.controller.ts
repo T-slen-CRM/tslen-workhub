@@ -3,6 +3,7 @@ import { ClientGrpc } from '@nestjs/microservices';
 import { Response } from 'express';
 import { lastValueFrom } from 'rxjs';
 import { WebhookDto } from './dto/webhook.dto';
+import { AuthOnly } from '../../common/access/access.decorators';
 
 interface LiveKitMicroservice {
   LivekitWebhook(data: { body: Buffer; authorization: string });
@@ -17,7 +18,11 @@ export class LiveKitWebhookController implements OnModuleInit {
         this.livekitService = this.client.getService<LiveKitMicroservice>('LiveKitMicroservice');
     }
 
+    // Not a working webhook yet: the gRPC handler only logs the payload and
+    // nothing verifies LiveKit's signature, so it must not be public.
+    // TODO(Plan 4): @SkipAuth + WebhookReceiver signature verification.
     @Post('webhook')
+    @AuthOnly()
     async handleWebhook (
     @Body() dto: WebhookDto,
     @Res() res: Response): Promise<void> {

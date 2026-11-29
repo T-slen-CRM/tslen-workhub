@@ -3,6 +3,7 @@ import { GoogleCalendar } from './entities/google-calendar.entity';
 import { EntityManager, In, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EventsByUser } from '../events-by-user/entities/events-by-user.entity';
+import { Users } from '../users/entities/users.entity';
 
 export class GoogleCalendarRepository extends BaseAbstractRepository<GoogleCalendar> {
     constructor (
@@ -12,6 +13,19 @@ export class GoogleCalendarRepository extends BaseAbstractRepository<GoogleCalen
     ) {
         super(googleCalendarRepository);
         this.currentRepository = googleCalendarRepository;
+    }
+    /** The calendar's user and that user's Company, for the access check. */
+    async findOwner (id: number): Promise<{ userId: number; companyId: number | null } | null> {
+        const row = await this.googleCalendarRepository.createQueryBuilder('gc')
+            .leftJoin(Users, 'u', '"u"."id" = "gc"."userId"')
+            .select('"gc"."userId"', 'userId')
+            .addSelect('"u"."companyId"', 'companyId')
+            .where('"gc"."id" = :id', { id })
+            .getRawOne<{ userId: number | null; companyId: number | null }>();
+        if (!row || row.userId === null) {
+            return null;
+        }
+        return { userId: Number(row.userId), companyId: row.companyId === null ? null : Number(row.companyId) };
     }
     async authorize (data: {googleCalendarEntity: GoogleCalendar, googleEvents: EventsByUser[]}): Promise<GoogleCalendar> {
         const createGoogleCalendarDto = data.googleCalendarEntity;

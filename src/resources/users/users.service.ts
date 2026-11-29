@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Users } from './entities/users.entity';
 import * as bcrypt from 'bcrypt';
 import { UsersRepository } from './users.repository';
@@ -13,6 +13,8 @@ import { ErrorExceptionMethod, ErrorService } from '../../common/services/error/
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PolicyUser } from './utils/user-update-policy.util';
+import { UserAccessNotifier } from '../../common/access/user-access-notifier.service';
+import { CompanyScopedTable, UserOwnedTable, collectOwnedRowIds, collectUserRelationRefs } from './utils/user-relation-refs.util';
 
 @Injectable()
 export class UsersService extends BaseAbstractService<Users> implements BaseInterfaceService{
@@ -21,6 +23,7 @@ export class UsersService extends BaseAbstractService<Users> implements BaseInte
     private readonly configService: ConfigService,
     private readonly uploadService: UploadAbstractService,
     protected readonly errorService: ErrorService,
+    private readonly userAccessNotifier: UserAccessNotifier,
     ) {
         super(repository, errorService);
         this.currentRepository = repository;
@@ -30,15 +33,58 @@ export class UsersService extends BaseAbstractService<Users> implements BaseInte
      * deliberately not company-scoped (the policy itself does the scoping)
      * and read fresh from the DB rather than trusting the JWT's snapshot.
      */
-    async findPolicyUserById (id: number): Promise<PolicyUser | null> {
+    async findPolicyUserById (id: number): Promise<(PolicyUser & Partial<Pick<Users, 'isActive' | 'lastDayInCompany'>>) | null> {
         if (!Number.isInteger(id)) {
             return null;
         }
         const row = await this.currentRepository.findOneByCondition({
             where: { id },
-            select: ['id', 'role', 'companyId', 'email'],
+            select: ['id', 'role', 'companyId', 'email', 'isActive', 'lastDayInCompany'],
         });
         return row ?? null;
+    }
+    /**
+     * Every chief, mentor, group, job position and project a user body points
+     * at must belong to `companyId` (the user's own Company). A foreign id and
+     * an unknown id get the same 400, so other Companies' ids can't be probed.
+     * Cascaded rows sent with an id must already belong to `targetUserId`
+     * (null on create, where no row can be the user's yet).
+     */
+    async assertRelationsInCompany (companyId: number | null, body: Record<string, unknown>, targetUserId: number | null): Promise<void> {
+        await this.assertOwnedRows(body, targetUserId);
+        const refs = collectUserRelationRefs(body);
+        const checks: [CompanyScopedTable, number[]][] = [
+            ['users', refs.users],
+            ['jobPosition', refs.jobPositions],
+            ['usersGroup', refs.groups],
+            ['taskProject', refs.projects],
+        ];
+        const pending = checks.filter(([, ids]) => ids.length > 0);
+        if (pending.length === 0) {
+            return;
+        }
+        if (companyId === null || pending.some(([, ids]) => ids.some((id) => !Number.isInteger(id)))) {
+            throw new BadRequestException('invalid relation');
+        }
+        for (const [table, ids] of pending) {
+            if (await this.currentRepository.countInCompany(table, ids, companyId) !== ids.length) {
+                throw new BadRequestException('invalid relation');
+            }
+        }
+    }
+    private async assertOwnedRows (body: Record<string, unknown>, targetUserId: number | null): Promise<void> {
+        const pending = Object.entries(collectOwnedRowIds(body)).filter(([, ids]) => ids.length > 0);
+        if (pending.length === 0) {
+            return;
+        }
+        if (targetUserId === null || pending.some(([, ids]) => ids.some((id) => !Number.isInteger(id)))) {
+            throw new BadRequestException('invalid relation');
+        }
+        for (const [table, ids] of pending) {
+            if (await this.currentRepository.countOwnedByUser(table as UserOwnedTable, ids, targetUserId) !== ids.length) {
+                throw new BadRequestException('invalid relation');
+            }
+        }
     }
     async hashValue (value: string): Promise<string> {
         const salt = bcrypt.genSaltSync();
@@ -118,7 +164,36 @@ export class UsersService extends BaseAbstractService<Users> implements BaseInte
         if (updateUserDto.password) {
             updateUserDto.password = await this.hashValue(updateUserDto.password);
         }
+        const touchesAccess = ACCESS_FIELDS.some((field) => (updateUserDto as Record<string, unknown>)[field] !== undefined);
+        const before = touchesAccess ? await this.findPolicyUserById(id) : null;
         // id last: the URL id must win over any id smuggled into the body.
-        return this.currentRepository.updateOneWithRelations({ ...updateUserDto, id });
+        const updated = await this.currentRepository.updateOneWithRelations({ ...updateUserDto, id });
+        if (before && accessChanged(before, updateUserDto as Record<string, unknown>)) {
+            // Live sockets drop or re-scope this user (see TasksGateway.resyncUser).
+            await this.userAccessNotifier.notify(id);
+        }
+        return updated;
     }
+}
+
+/** Fields whose change can widen or narrow what a user may see. */
+const ACCESS_FIELDS = ['isActive', 'role', 'companyId', 'lastDayInCompany'] as const;
+
+function accessChanged (before: Record<string, unknown>, update: Record<string, unknown>): boolean {
+    return ACCESS_FIELDS.some((field) => {
+        if (update[field] === undefined) {
+            return false;
+        }
+        return normalize(update[field]) !== normalize(before[field]);
+    });
+}
+
+function normalize (value: unknown): string {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+    if (value instanceof Date || (typeof value === 'string' && !Number.isNaN(Date.parse(value)) && /\d{4}-\d{2}-\d{2}/.test(value))) {
+        return String(new Date(value as string).getTime());
+    }
+    return String(value);
 }

@@ -8,6 +8,7 @@ import { SignInDto } from '../../src/resources/auth/dto/signIn.dto';
 import { SignInResponseDto } from '../../src/resources/auth/dto/signIn.response.dto';
 import { AuthController } from '../../src/resources/auth/auth.controller';
 import { UsersService } from '../../src/resources/users/users.service';
+import { UserAccessNotifier } from '../../src/common/access/user-access-notifier.service';
 import { JwtService } from '@nestjs/jwt/dist/jwt.service';
 import { UsersRepository } from '../../src/resources/users/users.repository';
 import { SlackService } from '../../src/common/services/slack/slack.service';
@@ -29,6 +30,7 @@ describe('AuthController (e2e)', () => {
             providers: [
                 AuthService,
                 UsersService,
+                UserAccessNotifier,
                 JwtService,
                 ConfigService,
                 ErrorService,

@@ -1,4 +1,4 @@
-import { ExecutionContext, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Role } from '@tslen-workhub/shared';
 import { AccessEvaluator } from '../../../../src/common/access/access-evaluator.service';
@@ -11,6 +11,7 @@ import {
 import { AccessSpec, Caller } from '../../../../src/common/access/access.types';
 import { CallerService } from '../../../../src/common/access/caller.service';
 import { IS_PUBLIC_KEY } from '../../../../src/resources/auth/decorators/public.guard';
+import { ROLES_KEY } from '../../../../src/common/guards/roles/roles.decorator';
 
 const caller: Caller = { id: 1, role: Role.User, companyId: 1, email: 'u@example.com' };
 
@@ -41,15 +42,17 @@ function build (meta: Record<string, unknown>, req: Record<string, unknown>, typ
 }
 
 describe('AccessGuard', () => {
-    let warn: jest.SpyInstance;
-    beforeEach(() => {
-        warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    });
     afterEach(() => jest.restoreAllMocks());
 
     it('public handler: true, caller not loaded', async () => {
         const { guard, callerService, ctx } = build({ [IS_PUBLIC_KEY]: true }, {});
         await expect(guard.canActivate(ctx())).resolves.toBe(true);
+        expect(callerService.load).not.toHaveBeenCalled();
+    });
+
+    it('public handler that also carries @Roles: 403, never silently public', async () => {
+        const { guard, callerService, ctx } = build({ [IS_PUBLIC_KEY]: true, [ROLES_KEY]: [Role.Admin] }, {});
+        await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
         expect(callerService.load).not.toHaveBeenCalled();
     });
 
@@ -112,14 +115,63 @@ describe('AccessGuard', () => {
         expect(evaluator.authorize).not.toHaveBeenCalled();
     });
 
-    it('undeclared handler: allowed, warns once per handler', async () => {
+    it('undeclared handler: 403 (deny by default), after authenticating the caller', async () => {
         const { guard, request, ctx } = build({}, {});
-        await expect(guard.canActivate(ctx())).resolves.toBe(true);
-        await expect(guard.canActivate(ctx())).resolves.toBe(true);
+        await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
         expect(request.caller).toBe(caller);
-        expect(warn).toHaveBeenCalledTimes(1);
-        expect(warn.mock.calls[0][0]).toContain('DummyController.handler');
-        await guard.canActivate(ctx('other'));
-        expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('undeclared handler without a caller is still 401, not 403', async () => {
+        const { guard, ctx } = build({}, { user: undefined });
+        await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    describe('@Roles, checked against the fresh caller', () => {
+        it('JWT says admin but the DB row says user: 403', async () => {
+            const { guard, ctx } = build(
+                { [AUTH_ONLY_KEY]: true, [ROLES_KEY]: [Role.Admin] },
+                { user: { id: 1, role: Role.Admin } },
+            );
+            await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
+        });
+
+        it('manager on an admin-only route: 403', async () => {
+            const { guard, callerService, ctx } = build({ [AUTH_ONLY_KEY]: true, [ROLES_KEY]: [Role.Admin] }, {});
+            callerService.load.mockResolvedValue({ ...caller, role: Role.Manager });
+            await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
+        });
+
+        it('caller role in the list: passes', async () => {
+            const { guard, callerService, ctx } = build({ [AUTH_ONLY_KEY]: true, [ROLES_KEY]: [Role.Admin, Role.Manager] }, {});
+            callerService.load.mockResolvedValue({ ...caller, role: Role.Manager });
+            await expect(guard.canActivate(ctx())).resolves.toBe(true);
+        });
+
+        it('superadmin passes a route that allows Admin', async () => {
+            const { guard, callerService, ctx } = build({ [AUTH_ONLY_KEY]: true, [ROLES_KEY]: [Role.Admin] }, {});
+            callerService.load.mockResolvedValue({ ...caller, role: Role.Superadmin, companyId: null });
+            await expect(guard.canActivate(ctx())).resolves.toBe(true);
+        });
+
+        it('superadmin does not pass a route that excludes Admin', async () => {
+            const { guard, callerService, ctx } = build({ [AUTH_ONLY_KEY]: true, [ROLES_KEY]: [Role.Manager] }, {});
+            callerService.load.mockResolvedValue({ ...caller, role: Role.Superadmin, companyId: null });
+            await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
+        });
+
+        it('roles are checked before the resource policy', async () => {
+            const spec: AccessSpec = { resource: 'task', action: 'read', source: 'param', key: 'id' };
+            const { guard, evaluator, ctx } = build({ [ACCESS_KEY]: spec, [ROLES_KEY]: [Role.Admin] }, { params: { id: '5' } });
+            await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
+            expect(evaluator.authorize).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('superadmin and @TenantList', () => {
+        it('superadmin on a list route: 403', async () => {
+            const { guard, callerService, ctx } = build({ [TENANT_LIST_KEY]: true }, {});
+            callerService.load.mockResolvedValue({ ...caller, role: Role.Superadmin, companyId: null });
+            await expect(guard.canActivate(ctx())).rejects.toBeInstanceOf(ForbiddenException);
+        });
     });
 });

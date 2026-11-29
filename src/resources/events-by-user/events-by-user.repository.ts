@@ -22,6 +22,19 @@ export class EventsByUserRepository extends BaseAbstractRepository<EventsByUser>
     ) {
         super(eventsByUserRepository);
     }
+    /** The event's user and that user's Company, for the access check. */
+    async findOwner (id: number): Promise<{ userId: number; companyId: number | null } | null> {
+        const row = await this.eventsByUserRepository.createQueryBuilder('ebu')
+            .leftJoin(Users, 'u', '"u"."id" = "ebu"."userId"')
+            .select('"ebu"."userId"', 'userId')
+            .addSelect('"u"."companyId"', 'companyId')
+            .where('"ebu"."id" = :id', { id })
+            .getRawOne<{ userId: number | null; companyId: number | null }>();
+        if (!row || row.userId === null) {
+            return null;
+        }
+        return { userId: Number(row.userId), companyId: row.companyId === null ? null : Number(row.companyId) };
+    }
     async getEventsByMonth (user: Users, date: DatesRangeDto): Promise<EventsByUser[]> {
         const companyId: number = toSqlSafeInteger(user.companyId, 'companyId');
         const firstDay: string = date.startDate.toISOString();
@@ -186,7 +199,6 @@ export class EventsByUserRepository extends BaseAbstractRepository<EventsByUser>
     async getPending (user: Users): Promise<EventsByUser[]> {
         const companyId: number = toSqlSafeInteger(user.companyId, 'companyId');
         const userRole: string = user.role;
-        const userEmail: string = user.email;
         const qb = this.eventsByUserRepository.createQueryBuilder('ebu')
         qb.select([
             'user.id as "userId"',
@@ -207,8 +219,9 @@ export class EventsByUserRepository extends BaseAbstractRepository<EventsByUser>
             .andWhere(activeUserCondition('user'))
             .andWhere(`ebu.approved = 0`)
         if (userRole === 'user'){
-            qb.leftJoin(UserChiefRelationEntity, 'uCR', "u.id = uCR.userId");
-            qb.andWhere('uCR.chiefEmail = :userEmail', { userEmail })
+            // A plain user only approves for the people they are chief of.
+            qb.leftJoin(UserChiefRelationEntity, 'uCR', 'uCR.userId = user.id');
+            qb.andWhere('uCR.chiefId = :chiefId', { chiefId: user.id });
         }
         qb.orderBy('ebu.createdAt');
         return await qb.getRawMany();

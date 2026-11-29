@@ -24,5 +24,5 @@ export function effectiveCaller (caller: Caller, owner: Owner): Caller | null {
     if (owner.companyId === null) {
         return null;
     }
-    return { ...caller, role: Role.Admin, companyId: owner.companyId };
+    return { ...caller, role: Role.Admin, companyId: owner.companyId, viaSuperadmin: true };
 }

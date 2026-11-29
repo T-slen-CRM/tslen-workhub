@@ -28,12 +28,14 @@
                 [selectedData]="selectedUser"
               ></app-single-autocomplete>
             </div>
-            <div>
-              <button mat-raised-button color="primary" (click)="changeUser()">
-                {{ 'people.user_list.button' | translate }}
-              </button>
-              &nbsp; &nbsp;
-            </div>
+            @if (canImpersonateSelected()) {
+              <div>
+                <button mat-raised-button color="primary" (click)="changeUser()">
+                  {{ 'people.user_list.button' | translate }}
+                </button>
+                &nbsp; &nbsp;
+              </div>
+            }
             <br />
             <div>
               <app-manage-users-aggrid #usersAgGridComp></app-manage-users-aggrid>

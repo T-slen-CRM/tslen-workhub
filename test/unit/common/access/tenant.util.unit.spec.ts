@@ -47,6 +47,7 @@ describe('tenant.util', () => {
                 ...c,
                 role: Role.Admin,
                 companyId: 7,
+                viaSuperadmin: true,
             });
         });
         it('returns null for superadmin when owner has no company', () => {

@@ -16,6 +16,7 @@ import { MeetingLinksService } from '../meeting-links/meeting-links.service';
 import { MeetingLink } from '../meeting-links/entities/meeting-link.entity';
 import { decryptToken } from '../meeting-links/utils/token-cipher';
 import { buildGoogleCalendarLink } from './utils/google-calendar-link.util';
+import { keepOwnAttendeeIds, needsReapproval } from './utils/event-fields.util';
 
 const TSLEN_MEET_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -163,12 +164,25 @@ export class EventsByUserService extends BaseAbstractService<EventsByUser> {
         }
     }
 
-    async update (id: number, updateEventsByUserDto: UpdateEventsByUserDto): Promise<EventsByUser> {
+    /**
+     * `byStaff` defaults to false: an unknown caller is treated as the owner,
+     * so moving a decided absence's dates still sends it back to pending.
+     */
+    async update (id: number, updateEventsByUserDto: UpdateEventsByUserDto, options: { byStaff?: boolean } = {}): Promise<EventsByUser> {
         try {
             const entity: EventsByUser = await this.currentRepository.findOne(id);
             const previousStart = entity.start;
             const previousEnd = entity.end;
-            const entityData: EventsByUser = Object.assign(entity, updateEventsByUserDto);
+            const reapprove = !options.byStaff && needsReapproval(entity, updateEventsByUserDto as Record<string, unknown>);
+            const ownAttendeeIds = (entity.attendees ?? []).map((attendee) => attendee.id);
+            const patch = { ...updateEventsByUserDto };
+            if (patch.attendees) {
+                patch.attendees = keepOwnAttendeeIds(patch.attendees, ownAttendeeIds);
+            }
+            const entityData: EventsByUser = Object.assign(entity, patch);
+            if (reapprove) {
+                entityData.approved = 0;
+            }
             const googleId: string = entity.googleId;
             if (googleId) {
                 await this.googleService.updateCalendarEvent(entityData as unknown as UpdateEventsByUserDto, entityData.userId);

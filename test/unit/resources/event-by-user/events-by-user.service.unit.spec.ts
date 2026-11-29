@@ -331,6 +331,49 @@ describe('EventsByUserService', () => {
 
             expect(result.id).toBe(1);
         });
+
+        describe('re-approval and attendee rows', () => {
+            const decidedAbsence = { requestType: 'vacation', approved: 1, meetingLinkId: null, meetingLink: null };
+
+            it('an owner moving the dates of a decided absence sends it back to pending', async () => {
+                repository.findOne.mockResolvedValue(makeEntity(decidedAbsence as Partial<EventsByUser>));
+                repository.updateOneWithRelations.mockImplementation(async (e) => e);
+
+                await service.update(1, { end: '2026-09-20T00:00:00.000Z' } as unknown as UpdateEventsByUserDto, { byStaff: false });
+
+                expect(repository.updateOneWithRelations).toHaveBeenCalledWith(expect.objectContaining({ approved: 0 }));
+            });
+
+            it('by default (caller unknown) the reset applies too', async () => {
+                repository.findOne.mockResolvedValue(makeEntity(decidedAbsence as Partial<EventsByUser>));
+                repository.updateOneWithRelations.mockImplementation(async (e) => e);
+
+                await service.update(1, { end: '2026-09-20T00:00:00.000Z' } as unknown as UpdateEventsByUserDto);
+
+                expect(repository.updateOneWithRelations).toHaveBeenCalledWith(expect.objectContaining({ approved: 0 }));
+            });
+
+            it('Staff moving the dates keep the decision', async () => {
+                repository.findOne.mockResolvedValue(makeEntity(decidedAbsence as Partial<EventsByUser>));
+                repository.updateOneWithRelations.mockImplementation(async (e) => e);
+
+                await service.update(1, { end: '2026-09-20T00:00:00.000Z' } as unknown as UpdateEventsByUserDto, { byStaff: true });
+
+                expect(repository.updateOneWithRelations).toHaveBeenCalledWith(expect.objectContaining({ approved: 1 }));
+            });
+
+            it("keeps only the event's own attendee ids, so another event's row is never re-parented", async () => {
+                repository.findOne.mockResolvedValue(makeEntity({ attendees: [{ id: 1, userEmail: 'a@example.com' }] } as Partial<EventsByUser>));
+                repository.updateOneWithRelations.mockImplementation(async (e) => e);
+                const dto = { attendees: [{ id: 1, userEmail: 'a@example.com' }, { id: 500, userEmail: 'b@example.com' }] };
+
+                await service.update(1, dto as unknown as UpdateEventsByUserDto, { byStaff: false });
+
+                expect(repository.updateOneWithRelations).toHaveBeenCalledWith(expect.objectContaining({
+                    attendees: [{ id: 1, userEmail: 'a@example.com' }, { userEmail: 'b@example.com' }],
+                }));
+            });
+        });
     });
 
     describe('delete', () => {

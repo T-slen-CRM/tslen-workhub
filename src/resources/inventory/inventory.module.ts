@@ -9,7 +9,6 @@ import { InventoryByUserHistory } from './entities/inventory-by-user-history.ent
 import { Users } from '../users/entities/users.entity';
 import { ErrorService } from '../../common/services/error/error.service';
 import { SlackService } from '../../common/services/slack/slack.service';
-import { PermissionGuard } from '../../common/guards/permissioon/permission.guard';
 
 @Module({
     imports: [
@@ -20,7 +19,6 @@ import { PermissionGuard } from '../../common/guards/permissioon/permission.guar
         InventoryRepository,
         InventoryPolicy,
         ErrorService,
-        SlackService,
-        PermissionGuard],
+        SlackService],
 })
 export class InventoryModule {}

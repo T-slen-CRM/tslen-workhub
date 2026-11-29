@@ -14,4 +14,5 @@ Many Companies share one server, and the platform operator needs to see across a
 ## Consequences
 
 - A Superadmin can't create anything (posts, projects, users) until a route deliberately accepts a target Company.
+- Superadmin by-id reads work everywhere, but list routes refuse a Superadmin (403) until a Superadmin UI needs cross-Company lists. Adding them means an unscoped branch in every Company-scoped list query.
 - Removing Superadmin access means deactivating that account, not changing a user's role back.

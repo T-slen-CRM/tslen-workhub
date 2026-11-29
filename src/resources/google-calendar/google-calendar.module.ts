@@ -1,3 +1,4 @@
+import { GoogleCalendarPolicy } from './google-calendar.policy';
 import { Module } from '@nestjs/common';
 import { GoogleCalendarService } from './google-calendar.service';
 import { GoogleCalendarController } from './google-calendar.controller';
@@ -21,6 +22,7 @@ import { GoogleCalendarCron } from './google-calendar.cron';
     providers: [
         GoogleCalendarService,
         GoogleCalendarRepository,
+        GoogleCalendarPolicy,
         ErrorService,
         SlackService,
         GoogleCalendarCron,

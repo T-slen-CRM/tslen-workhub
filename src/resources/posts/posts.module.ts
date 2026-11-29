@@ -5,9 +5,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Posts } from './entities/post.entity';
 import { PostPolicy } from './post.policy';
 import { PostsRepository } from './posts.repository';
-import { RolesGuard } from '../../common/guards/roles/roles.guard';
-import { APP_GUARD } from '@nestjs/core';
-import { JwtService } from '@nestjs/jwt';
 import { StorageModule } from '../../common/services/storage/storage.module';
 
 @Module({
@@ -20,11 +17,6 @@ import { StorageModule } from '../../common/services/storage/storage.module';
         PostsService,
         PostsRepository,
         PostPolicy,
-        JwtService,
-        {
-            provide: APP_GUARD,
-            useClass: RolesGuard,
-        }
     ],
 })
 export class PostsModule {}

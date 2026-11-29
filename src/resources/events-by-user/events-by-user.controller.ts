@@ -7,8 +7,10 @@ import { EventsByUser } from './entities/events-by-user.entity';
 import { User } from '../users/decorators/user.decorator';
 import { Users } from '../users/entities/users.entity';
 import { DatesRangeDto } from '../../common/dto/dates-range.dto';
-import { Permission } from '../../common/guards/permissioon/permission.enum';
-import { Permissions } from '../../common/guards/permissioon/permission.decorator';
+import { Access, TenantList } from '../../common/access/access.decorators';
+import { CurrentCaller } from '../../common/access/caller.decorator';
+import { Caller } from '../../common/access/access.types';
+import { isEventStaff, sanitizeEventCreate, sanitizeEventUpdate } from './utils/event-fields.util';
 import { SkipAuth } from '../auth/decorators/public.guard';
 
 @Controller('events-by-user')
@@ -16,38 +18,49 @@ export class EventsByUserController {
     constructor (private readonly eventsByUserService: EventsByUserService) {}
 
     @Post()
+    @Access('event', 'create')
     async create (
       @Body() createEventsByUserDto: CreateEventsByUserDto,
-      @User() user: Users
+      @User() user: Users,
+      @CurrentCaller() caller: Caller
     ): Promise<EventsByUser>{
-        return this.eventsByUserService.create(createEventsByUserDto, user);
+        return this.eventsByUserService.create(sanitizeEventCreate(createEventsByUserDto, caller.role), user);
     }
 
     @Patch(':id')
-    @Permissions(Permission.Id, Permission.UserId)
+    @Access('event', 'write')
     async update (
       @Param('id', ParseIntPipe) id: number,
-      @Body() updateEventsByUserDto: UpdateEventsByUserDto
+      @Body() updateEventsByUserDto: UpdateEventsByUserDto,
+      @CurrentCaller() caller: Caller
     ): Promise<EventsByUser> {
-        return await this.eventsByUserService.update(+id, updateEventsByUserDto);
+        return await this.eventsByUserService.update(
+            +id,
+            sanitizeEventUpdate(updateEventsByUserDto, caller.role),
+            { byStaff: isEventStaff(caller.role) },
+        );
     }
 
     @Delete(':id')
+    @Access('event', 'delete')
     async delete (@Param('id', ParseIntPipe) id: number): Promise<DeleteResult> {
         return await this.eventsByUserService.delete(+id);
     }
 
   @Get('/events-by-month')
-    async getEventsByMonth (@User() user: Users, @Query() params: DatesRangeDto): Promise<EventsByUser[]> {
-        return await this.eventsByUserService.getEventsByMonth(user, params);
+  @TenantList()
+    async getEventsByMonth (@CurrentCaller() caller: Caller, @Query() params: DatesRangeDto): Promise<EventsByUser[]> {
+        return await this.eventsByUserService.getEventsByMonth(caller as unknown as Users, params);
     }
   @Get('/absent-today')
-  async getAbsentToday (@User() user: Users): Promise<EventsByUser[]> {
-      return await this.eventsByUserService.getAbsentToday(user);
+  @TenantList()
+  async getAbsentToday (@CurrentCaller() caller: Caller): Promise<EventsByUser[]> {
+      return await this.eventsByUserService.getAbsentToday(caller as unknown as Users);
   }
   @Get('/pending')
-  async getPending (@User() user: Users): Promise<EventsByUser[]> {
-      return await this.eventsByUserService.getPending(user);
+  @TenantList()
+  async getPending (@CurrentCaller() caller: Caller): Promise<EventsByUser[]> {
+      return await this.eventsByUserService.getPending(caller as unknown as Users);
   }
   @SkipAuth()
   @Get('/approve/:token')

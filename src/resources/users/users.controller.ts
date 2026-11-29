@@ -30,12 +30,16 @@ import { SkipAuth } from '../auth/decorators/public.guard';
 import { generateAvatarFilename } from './utils/generate-avatar-filename';
 import { checkUserUpdatePolicy, PolicyUser } from './utils/user-update-policy.util';
 import { Role } from '@tslen-workhub/shared';
+import { Access, TenantList } from '../../common/access/access.decorators';
+import { CurrentCaller } from '../../common/access/caller.decorator';
+import { Caller } from '../../common/access/access.types';
 
 @Controller('users')
 export class UsersController {
     constructor (private readonly usersService: UsersService) {}
 
     @Post()
+    @Access('user', 'create')
     async create (@User() caller: Users, @Body() createUserDto: CreateUserDto): Promise<Users> {
         const callerRow = await this.findCallerRow(caller);
         if (!callerRow || !STAFF_ROLES.has(callerRow.role)) {
@@ -47,17 +51,21 @@ export class UsersController {
         if (createUserDto.role === Role.Admin && callerRow.role !== Role.Admin) {
             throw new ForbiddenException('only an admin can grant the admin role');
         }
+        await this.usersService.assertRelationsInCompany(callerRow.companyId, createUserDto as unknown as Record<string, unknown>, null);
         return this.usersService.create({ ...stripServerOwnedFields(createUserDto), companyId: callerRow.companyId });
     }
     @Get()
-    findAll (@User() user: Users): Promise<Users[]> {
-        return this.usersService.findAll(user);
+    @TenantList()
+    findAll (@CurrentCaller() caller: Caller): Promise<Users[]> {
+        return this.usersService.findAll(asUser(caller));
     }
     @Get(':id([0-9]+)')
+    @Access('user', 'read')
     findOne (@User() user: Users, @Param('id', ParseIntPipe) id: number, @Query() dateRange?: OptionalDatesRangeDto): Promise<Users> {
         return this.usersService.findOneById(id, user, dateRange);
     }
     @Patch(':id')
+    @Access('user', 'write')
     async update (
       @User() caller: Users,
       @Param('id', ParseIntPipe) id: number,
@@ -67,18 +75,22 @@ export class UsersController {
         return this.usersService.update(id, update as UpdateUserDto);
     }
     @Get('/lookup')
-    async getLookupList (@User() user: Users): Promise<Pick<Users, 'id' | 'firstName' | 'lastName' | 'avatar'>[]> {
-        return await this.usersService.findLookupList(user);
+    @TenantList()
+    async getLookupList (@CurrentCaller() caller: Caller): Promise<Pick<Users, 'id' | 'firstName' | 'lastName' | 'avatar'>[]> {
+        return await this.usersService.findLookupList(asUser(caller));
     }
     @Get('/birthday-anniversary')
-    async getBirthdayAnniversary (@User() user: Users): Promise<Users> {
-        return await this.usersService.getBirthdayAnniversary(user);
+    @TenantList()
+    async getBirthdayAnniversary (@CurrentCaller() caller: Caller): Promise<Users> {
+        return await this.usersService.getBirthdayAnniversary(asUser(caller));
     }
     @Get('/get-with-relations-by-date-range')
-    async readAllFromByDateRange (@User() user: Users, @Query() params: DatesRangeDto): Promise<Users[]> {
-        return await this.usersService.getUsersWithRelationsByDateRange(user, params);
+    @TenantList()
+    async readAllFromByDateRange (@CurrentCaller() caller: Caller, @Query() params: DatesRangeDto): Promise<Users[]> {
+        return await this.usersService.getUsersWithRelationsByDateRange(asUser(caller), params);
     }
     @Post('/profile-avatar/:userId')
+    @Access('user', 'write', { key: 'userId' })
     @UseInterceptors(FileInterceptor('file', {
         storage: diskStorage({
             destination: './upload/users/profile-avatar',
@@ -133,6 +145,7 @@ export class UsersController {
         if ('reason' in decision) {
             throw new ForbiddenException(decision.reason);
         }
+        await this.usersService.assertRelationsInCompany(targetRow.companyId ?? null, decision.update, id);
         return decision.update;
     }
 
@@ -152,6 +165,14 @@ export class UsersController {
 }
 
 const STAFF_ROLES = new Set<Role>([Role.Admin, Role.Manager]);
+
+/**
+ * The list queries only read id, role and companyId; handing them the fresh
+ * Caller (not the JWT snapshot) keeps a moved or demoted user's lists current.
+ */
+function asUser (caller: Caller): Users {
+    return caller as unknown as Users;
+}
 const SERVER_OWNED_FIELDS = ['id', 'tokenActivation', 'tokenReset', 'loginCount', 'lastLogin', 'createdAt'] as const;
 
 function stripServerOwnedFields (dto: CreateUserDto): CreateUserDto {

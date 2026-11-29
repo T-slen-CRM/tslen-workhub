@@ -17,11 +17,13 @@ import { CreateTaskDto } from '../dto/create-task.dto';
 import { Tasks } from '../entities/task.entity';
 import { UsePipes } from '@nestjs/common/decorators/core/use-pipes.decorator';
 import { ValidationPipe } from '@nestjs/common/pipes/validation.pipe';
-import { ForbiddenException, NotFoundException, UseGuards, UseInterceptors } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, OnModuleInit, UseGuards, UseInterceptors } from '@nestjs/common';
 import { Role } from '@tslen-workhub/shared';
 import { AuditLogWsInterceptor } from '../../../common/interceptors/audit-log-ws.interceptor';
 import { AuthGuard } from '../../auth/guards/auth.guard';
 import { CallerService } from '../../../common/access/caller.service';
+import { UserAccessNotifier } from '../../../common/access/user-access-notifier.service';
+import { Interval } from '@nestjs/schedule';
 import { AccessEvaluator } from '../../../common/access/access-evaluator.service';
 import { AccessAction, Caller, Owner } from '../../../common/access/access.types';
 import { isSuperadmin, sameTenant } from '../../../common/access/tenant.util';
@@ -88,7 +90,7 @@ class HandshakeAuthError extends Error {}
         origin: '*',
     },
 })
-export class TasksGateway implements OnGatewayConnection {
+export class TasksGateway implements OnGatewayConnection, OnModuleInit {
   @WebSocketServer()
       server: Server;
   constructor (
@@ -98,7 +100,66 @@ export class TasksGateway implements OnGatewayConnection {
       private taskProjectRepository: TaskProjectRepository,
       private jwtService: JwtService,
       private configService: ConfigService,
+      private userAccessNotifier: UserAccessNotifier,
   ) {}
+
+  onModuleInit (): void {
+      this.userAccessNotifier.onChange((userId) => this.resyncUser(userId));
+  }
+
+  /**
+   * After a user's role, Company or active status changed: an inactive user
+   * loses every socket; otherwise their project rooms are rebuilt from
+   * scratch (same rule as the handshake). Other users' sockets are untouched.
+   */
+  async resyncUser (userId: number): Promise<void> {
+      const sockets = ((await this.server.fetchSockets()) as unknown as RoomSocket[])
+          .filter((socket) => socket.data?.callerId === userId);
+      if (sockets.length === 0) {
+          return;
+      }
+      const caller = await this.callerService.load(userId);
+      if (!caller) {
+          sockets.forEach((socket) => socket.disconnect(true));
+          return;
+      }
+      const wanted = new Set((await this.taskProjectRepository.findAccessibleProjectIds(caller)).map(projectRoom));
+      for (const socket of sockets) {
+          for (const room of [...socket.rooms]) {
+              if (room.startsWith('project:') && !wanted.has(room)) {
+                  socket.leave(room);
+              }
+          }
+          for (const room of wanted) {
+              if (!socket.rooms.has(room)) {
+                  socket.join(room);
+              }
+          }
+      }
+  }
+
+  /**
+   * A user also becomes inactive just by their last day in the Company
+   * passing, with no change event, so connected sockets are re-checked
+   * every 15 minutes. Sockets still in their handshake (no callerId yet)
+   * are left to handleConnection.
+   */
+  @Interval(15 * 60 * 1000)
+  async sweepInactiveSockets (): Promise<void> {
+      const byUser = new Map<number, RoomSocket[]>();
+      for (const socket of (await this.server.fetchSockets()) as unknown as RoomSocket[]) {
+          const callerId = socket.data?.callerId;
+          if (callerId === undefined) {
+              continue;
+          }
+          byUser.set(callerId, [...(byUser.get(callerId) ?? []), socket]);
+      }
+      for (const [userId, sockets] of byUser) {
+          if (!(await this.callerService.load(userId))) {
+              sockets.forEach((socket) => socket.disconnect(true));
+          }
+      }
+  }
 
   /**
    * Admits a socket only with a valid handshake `auth.token` of an active

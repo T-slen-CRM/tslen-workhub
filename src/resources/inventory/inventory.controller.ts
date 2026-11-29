@@ -18,13 +18,8 @@ import { CurrentCaller } from '../../common/access/caller.decorator';
 import { Caller } from '../../common/access/access.types';
 import { isSuperadmin } from '../../common/access/tenant.util';
 
-// Inventory is a company asset registry managed by staff. The old
-// PermissionGuard (registered globally as an APP_GUARD in events-by-user.module
-// AND re-applied here via @UseGuards) defaults to ALLOW when a route carries no
-// @Permissions decorator, so these routes had no authorization at all (any
-// authenticated user could read/create/update any asset — IDOR). Flipping that
-// shared guard to fail-closed would 403 every undecorated route app-wide, so
-// gate this controller to staff via the global RolesGuard instead.
+// Inventory is a company asset registry managed by staff: @Roles (enforced by
+// AccessGuard against the fresh caller) plus the per-asset inventory policy.
 @Roles(Role.Admin, Role.Manager)
 @Controller('inventory')
 export class InventoryController {

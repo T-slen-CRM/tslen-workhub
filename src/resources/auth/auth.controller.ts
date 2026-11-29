@@ -16,8 +16,7 @@ import { SkipAuth } from './decorators/public.guard';
 import { SignInResponseDto } from './dto/signIn.response.dto';
 import { User } from '../users/decorators/user.decorator';
 import { Users } from '../users/entities/users.entity';
-import { Roles } from '../../common/guards/roles/roles.decorator';
-import { Role } from '@tslen-workhub/shared';
+import { Access, AuthOnly } from '../../common/access/access.decorators';
 import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
@@ -36,16 +35,20 @@ export class AuthController {
     }
 
   @Get('session-data')
+  @AuthOnly()
   getSessionData (@User() user: Users) {
       return user;
   }
   @Get('logout')
+  @AuthOnly()
   @HttpCode(HttpStatus.OK)
   logout () {
       return {};
   }
- @Roles(Role.Admin, Role.Manager)
+  // Impersonation: a Company admin acting as an active, non-admin colleague
+  // (UsersPolicy 'impersonate'). Managers and superadmins can't.
   @Get('change-user/:id')
+  @Access('user', 'impersonate')
   async changeUser (
       @User() user: Users,
       @Param('id', ParseIntPipe) id: number
@@ -55,9 +58,9 @@ export class AuthController {
   @SkipAuth()
   @Get('google-auth')
   @Redirect()
- async googleAuth (): Promise<{ url: string}> {
-     return await this.authService.googleAuth();
- }
+  async googleAuth (): Promise<{ url: string}> {
+      return await this.authService.googleAuth();
+  }
   @SkipAuth()
   @Get('google-callback')
   @Redirect()

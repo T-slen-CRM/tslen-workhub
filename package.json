@@ -37,7 +37,8 @@
     "typeorm": "ts-node ./node_modules/typeorm/cli.js",
     "migration:generate": "npx typeorm-ts-node-commonjs migration:generate migrations/$npm_config_name/migrations -d ./typeOrm.config.ts",
     "migration:run": "npx typeorm-ts-node-commonjs migration:run -d ./typeOrm.config.ts",
-    "migration:revert": "npx typeorm-ts-node-commonjs migration:revert -d ./typeOrm.config.ts"
+    "migration:revert": "npx typeorm-ts-node-commonjs migration:revert -d ./typeOrm.config.ts",
+    "superadmin:create": "ts-node -r tsconfig-paths/register scripts/create-superadmin.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1164.0",

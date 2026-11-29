@@ -46,3 +46,22 @@ describe('AuthController', () => {
         expect(result).toEqual({ user: mockUser, accessToken });
     });
 });
+
+describe('AuthController access declarations', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { ACCESS_KEY, AUTH_ONLY_KEY } = require('../../../../src/common/access/access.decorators');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { ROLES_KEY } = require('../../../../src/common/guards/roles/roles.decorator');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { AuthController: Controller } = require('../../../../src/resources/auth/auth.controller');
+    const meta = (key: string, handler: string) => Reflect.getMetadata(key, Controller.prototype[handler]);
+
+    it('impersonation goes through the user policy, not a role list', () => {
+        expect(meta(ACCESS_KEY, 'changeUser')).toEqual({ resource: 'user', action: 'impersonate', source: 'param', key: 'id' });
+        expect(meta(ROLES_KEY, 'changeUser')).toBeUndefined();
+    });
+
+    it.each(['getSessionData', 'logout'])('%s is @AuthOnly', (handler) => {
+        expect(meta(AUTH_ONLY_KEY, handler)).toBe(true);
+    });
+});

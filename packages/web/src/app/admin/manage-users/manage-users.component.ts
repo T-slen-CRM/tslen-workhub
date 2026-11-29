@@ -1,3 +1,4 @@
+import { canImpersonate } from './can-impersonate.util';
 import {
   Component,
   ComponentRef,
@@ -111,6 +112,14 @@ export class ManageUsersComponent implements OnInit, OnDestroy {
   }
   getSelectedValues(event) {
     this.selectedUserId = event.data[0]?.value;
+  }
+  /** Impersonation is for Company admins only, never onto another admin. */
+  canImpersonateSelected(): boolean {
+    return canImpersonate(
+      this.authService.authDataSignal(),
+      Number(this.selectedUserId),
+      this.preparedUsersData,
+    );
   }
   changeUser() {
     this.loading = true;

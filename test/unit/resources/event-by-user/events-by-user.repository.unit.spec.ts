@@ -83,21 +83,25 @@ describe('EventsByUserRepository', () => {
             expect(ebuQbCalls.find((c) => c.method === 'andWhere' && c.args[0] === activeUserCondition('user'))).toBeDefined();
         });
 
-        it('binds the chief email as a query parameter instead of interpolating it into SQL (injection-safe)', async () => {
+        it("a plain user sees the pending requests of the users they are chief of, matched by the caller's id", async () => {
             const { repository, ebuQbCalls } = setup();
-            const maliciousEmail = "evil' OR '1'='1";
-            const user = { ...mockUser, role: 'user', email: maliciousEmail } as unknown as Users;
+            const user = { ...mockUser, id: 12, role: 'user' } as unknown as Users;
 
             await repository.getPending(user);
 
-            const chiefClause = ebuQbCalls.find(
-                (c) => c.method === 'andWhere' && String(c.args[0]).includes('chiefEmail'),
-            );
-            expect(chiefClause).toBeDefined();
-            // The email must be passed as a bound parameter, never spliced into the SQL text.
-            expect(String(chiefClause.args[0])).toContain(':userEmail');
-            expect(String(chiefClause.args[0])).not.toContain(maliciousEmail);
-            expect(chiefClause.args[1]).toEqual({ userEmail: maliciousEmail });
+            const join = ebuQbCalls.find((c) => c.method === 'leftJoin' && c.args[1] === 'uCR');
+            // The users alias in this query is "user"; joining on "u" made Postgres reject it.
+            expect(join.args[2]).toBe('uCR.userId = user.id');
+            const chiefClause = ebuQbCalls.find((c) => c.method === 'andWhere' && String(c.args[0]).includes('uCR.chiefId'));
+            expect(chiefClause.args).toEqual(['uCR.chiefId = :chiefId', { chiefId: 12 }]);
+        });
+
+        it('Staff see every pending request of the Company, with no chief filter', async () => {
+            const { repository, ebuQbCalls } = setup();
+
+            await repository.getPending({ ...mockUser, role: 'manager' } as unknown as Users);
+
+            expect(ebuQbCalls.some((c) => c.method === 'leftJoin' && c.args[1] === 'uCR')).toBe(false);
         });
     });
 });

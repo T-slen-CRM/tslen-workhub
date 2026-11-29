@@ -1,4 +1,5 @@
 import { TestBed } from '@automock/jest';
+import { BadRequestException } from '@nestjs/common';
 import { NotificationsService } from '../../../../src/resources/notifications/notifications.service';
 import { NotificationsRepository } from '../../../../src/resources/notifications/notifications.repository';
 import { Notification } from '../../../../src/resources/notifications/entities/notification.entity';
@@ -73,14 +74,38 @@ describe('NotificationsService', () => {
     });
 
     describe('createBroadcast', () => {
-        it('delegates to NotificationsRepository.createMany', async () => {
+        it('saves when every recipient is an active user of the Company', async () => {
             const notifications = [{ id: 1 }, { id: 2 }] as Notification[];
+            repository.countActiveRecipients.mockResolvedValue(2);
             repository.createMany.mockResolvedValue(notifications);
 
-            const result = await service.createBroadcast([{ userId: 1, title: 't', message: 'm' }]);
+            const dtos = [{ userId: 1, title: 't', message: 'm' }, { userId: 2, title: 't', message: 'm' }, { userId: 1, title: 'u', message: 'm' }];
+            const result = await service.createBroadcast(dtos, 4);
 
-            expect(repository.createMany).toHaveBeenCalledWith([{ userId: 1, title: 't', message: 'm' }]);
+            expect(repository.countActiveRecipients).toHaveBeenCalledWith([1, 2], 4);
+            expect(repository.createMany).toHaveBeenCalledWith(dtos);
             expect(result).toBe(notifications);
+        });
+
+        it('400 and nothing saved when a recipient is outside the Company, inactive or unknown', async () => {
+            repository.countActiveRecipients.mockResolvedValue(1);
+            await expect(service.createBroadcast([{ userId: 1, title: 't', message: 'm' }, { userId: 99, title: 't', message: 'm' }], 4))
+                .rejects.toBeInstanceOf(BadRequestException);
+            expect(repository.createMany).not.toHaveBeenCalled();
+        });
+
+        it('an empty batch saves nothing and queries nothing', async () => {
+            await expect(service.createBroadcast([], 4)).resolves.toEqual([]);
+            expect(repository.countActiveRecipients).not.toHaveBeenCalled();
+            expect(repository.createMany).not.toHaveBeenCalled();
+        });
+
+        it('400 for a caller without a Company', async () => {
+            await expect(service.createBroadcast([{ userId: 1, title: 't', message: 'm' }], null)).rejects.toBeInstanceOf(BadRequestException);
+        });
+
+        it('400 for a non-integer recipient', async () => {
+            await expect(service.createBroadcast([{ userId: 'x' as never, title: 't', message: 'm' }], 4)).rejects.toBeInstanceOf(BadRequestException);
         });
     });
 });

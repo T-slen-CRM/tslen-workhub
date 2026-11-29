@@ -97,6 +97,7 @@ describe('UsersController (e2e)', () => {
                 // Same-company admin for any id, so the permission policy allows
                 // these happy-path requests; the policy itself is unit-tested.
                 findPolicyUserById: jest.fn((id: number) => ({ id, role: Role.Admin, companyId: 1, email: `user${id}@example.com` })),
+                assertRelationsInCompany: jest.fn(async () => undefined),
                 // Signup targets a company with no users yet.
                 findOneByCondition: jest.fn(() => null),
             })

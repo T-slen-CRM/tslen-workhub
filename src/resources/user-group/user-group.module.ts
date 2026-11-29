@@ -4,10 +4,11 @@ import { UserGroupController } from './user-group.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserGroup } from './entities/user-group.entity';
 import { UserGroupRepository } from './user-group.repository';
+import { UserGroupPolicy } from './user-group.policy';
 
 @Module({
     imports: [TypeOrmModule.forFeature([UserGroup])],
     controllers: [UserGroupController],
-    providers: [UserGroupService, UserGroupRepository],
+    providers: [UserGroupService, UserGroupRepository, UserGroupPolicy],
 })
 export class UserGroupModule {}

@@ -54,6 +54,8 @@ export class ThemePreferenceService {
     effect(() => {
       const scheme = this.scheme();
       this.document.documentElement.style.colorScheme = scheme;
+      // For the few rules that need the scheme in a selector (e.g. the logo).
+      this.document.documentElement.dataset['colorScheme'] = scheme;
       this.document.body.classList.toggle('dark-theme', scheme === 'dark');
     });
   }

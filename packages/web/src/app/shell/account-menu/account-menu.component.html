@@ -1,0 +1,68 @@
+<button
+  class="account-menu__trigger"
+  type="button"
+  [matMenuTriggerFor]="accountMenu"
+  [attr.aria-label]="('shell.account' | translate) + ': ' + displayName()"
+>
+  @if (avatar) {
+    <img [src]="avatar" alt="" />
+  } @else {
+    {{ initials() }}
+  }
+</button>
+
+<mat-menu #accountMenu="matMenu" xPosition="before" class="account-menu">
+  <div class="account-menu__who">
+    <strong>{{ displayName() }}</strong>
+    @if (email) {
+      <span>{{ email }}</span>
+    }
+  </div>
+  <mat-divider />
+  <a mat-menu-item [routerLink]="['/pages/user-profile', userId]">
+    <mat-icon>person</mat-icon>
+    <span>{{ 'menu.menu_item.profile' | translate }}</span>
+  </a>
+  <button mat-menu-item [matMenuTriggerFor]="themeMenu">
+    <mat-icon>contrast</mat-icon>
+    <span>{{ 'shell.theme' | translate }}</span>
+  </button>
+  <button mat-menu-item [matMenuTriggerFor]="languageMenu">
+    <mat-icon>translate</mat-icon>
+    <span>{{ 'shell.language' | translate }}</span>
+  </button>
+  <mat-divider />
+  <button mat-menu-item (click)="logout()">
+    <mat-icon>logout</mat-icon>
+    <span>{{ 'menu.menu_item.log_out' | translate }}</span>
+  </button>
+</mat-menu>
+
+<mat-menu #themeMenu="matMenu">
+  @for (t of themes; track t.value) {
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="theme.preference() === t.value"
+      (click)="setTheme(t.value)"
+    >
+      <mat-icon>{{ theme.preference() === t.value ? 'check' : t.icon }}</mat-icon>
+      <span>{{ t.label | translate }}</span>
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #languageMenu="matMenu">
+  @for (l of languages; track l.code) {
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="language() === l.code"
+      [attr.lang]="l.code"
+      (click)="setLanguage(l.code)"
+    >
+      <mat-icon>{{ language() === l.code ? 'check' : '' }}</mat-icon>
+      <span>{{ l.label }}</span>
+    </button>
+  }
+</mat-menu>

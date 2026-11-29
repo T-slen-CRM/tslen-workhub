@@ -78,6 +78,10 @@
     }
   },
   "navigation": {
+    "work": "Travail",
+    "admin_group": "Administration",
+    "inventory": "Inventaire",
+    "audit_log": "Journal d'audit",
     "name": "Navigation",
     "main_wall": "Mur principal",
     "personal_schedule": "Planning personnel",
@@ -616,5 +620,19 @@
     },
     "common_schedule": {
         "name_column": "Nom"
-    }
+    },
+  "shell": {
+    "skip_to_content": "Aller au contenu",
+    "toggle_nav": "Afficher ou masquer la navigation",
+    "home": "Accueil Workhub",
+    "company": "Entreprise",
+    "platform": "Plateforme",
+    "account": "Compte",
+    "theme": "Thème",
+    "theme_light": "Clair",
+    "theme_dark": "Sombre",
+    "theme_system": "Système",
+    "language": "Langue",
+    "main_nav": "Navigation principale"
+  }
 }

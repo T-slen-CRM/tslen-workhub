@@ -8,18 +8,7 @@ import { AppComponent } from './app.component';
 import { provideMaterialSymbols } from './theme/material-symbols';
 import { AdminComponent } from './theme/layout/admin/admin.component';
 import { AuthComponent } from './theme/layout/auth/auth.component';
-import { NavigationComponent } from './theme/layout/admin/navigation/navigation.component';
-import { NavContentComponent } from './theme/layout/admin/navigation/nav-content/nav-content.component';
-import { NavGroupComponent } from './theme/layout/admin/navigation/nav-content/nav-group/nav-group.component';
-import { NavCollapseComponent } from './theme/layout/admin/navigation/nav-content/nav-collapse/nav-collapse.component';
-import { NavItemComponent } from './theme/layout/admin/navigation/nav-content/nav-item/nav-item.component';
-import { NavBarComponent } from './theme/layout/admin/nav-bar/nav-bar.component';
-import { NavLeftComponent } from './theme/layout/admin/nav-bar/nav-left/nav-left.component';
-import { NavSearchComponent } from './theme/layout/admin/nav-bar/nav-left/nav-search/nav-search.component';
-import { NavRightComponent } from './theme/layout/admin/nav-bar/nav-right/nav-right.component';
-import { ConfigurationComponent } from './theme/layout/admin/configuration/configuration.component';
 
-import { ToggleFullScreenDirective } from './theme/shared/full-screen/toggle-full-screen';
 
 /* Menu Items */
 import { NavigationItem } from './theme/layout/admin/navigation/navigation';
@@ -52,6 +41,9 @@ import { CallComponent } from './pages/call/wellcome/call.component';
 import { MeetingRoomComponent } from './meeting-room/meeting-room.component';
 import { NotificationBellComponent } from './tslen-components/notification-bell/notification-bell.component';
 import { NewVersionBannerComponent } from './components/new-version-banner/new-version-banner.component';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { TopBarComponent } from './shell/top-bar/top-bar.component';
+import { ShellNavComponent } from './shell/shell-nav/shell-nav.component';
 
 function initLang(langService: LanguageService) {
   return () => langService.setDefaultLangFromBrowser();
@@ -62,17 +54,6 @@ function initLang(langService: LanguageService) {
     AppComponent,
     AdminComponent,
     AuthComponent,
-    NavigationComponent,
-    NavContentComponent,
-    NavGroupComponent,
-    NavCollapseComponent,
-    NavItemComponent,
-    NavBarComponent,
-    NavLeftComponent,
-    NavSearchComponent,
-    NavRightComponent,
-    ConfigurationComponent,
-    ToggleFullScreenDirective,
   ],
   bootstrap: [AppComponent],
   imports: [
@@ -95,6 +76,9 @@ function initLang(langService: LanguageService) {
     MeetingRoomComponent,
     NotificationBellComponent,
     NewVersionBannerComponent,
+    MatSidenavModule,
+    TopBarComponent,
+    ShellNavComponent,
   ],
   providers: [
     NavigationItem,

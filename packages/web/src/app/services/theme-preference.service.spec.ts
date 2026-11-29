@@ -127,6 +127,7 @@ describe('ThemePreferenceService', () => {
     service.setPreference('dark');
     TestBed.tick();
     expect(doc.documentElement.style.colorScheme).toBe('dark');
+    expect(doc.documentElement.dataset['colorScheme']).toBe('dark');
     expect(doc.body.classList.contains('dark-theme')).toBeTrue();
 
     service.setPreference('light');

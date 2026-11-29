@@ -78,6 +78,10 @@
     }
   },
   "navigation": {
+    "work": "Работа",
+    "admin_group": "Администрирование",
+    "inventory": "Инвентарь",
+    "audit_log": "Журнал аудита",
     "name": "Навигация",
     "main_wall": "Главная страница",
     "personal_schedule": "Личное расписание",
@@ -616,5 +620,19 @@
     },
     "common_schedule": {
         "name_column": "Имя"
-    }
+    },
+  "shell": {
+    "skip_to_content": "Перейти к содержимому",
+    "toggle_nav": "Переключить навигацию",
+    "home": "Главная Workhub",
+    "company": "Компания",
+    "platform": "Платформа",
+    "account": "Учётная запись",
+    "theme": "Тема",
+    "theme_light": "Светлая",
+    "theme_dark": "Тёмная",
+    "theme_system": "Системная",
+    "language": "Язык",
+    "main_nav": "Главная навигация"
+  }
 }

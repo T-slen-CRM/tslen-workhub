@@ -1,39 +1,27 @@
-<app-navigation
-  class="pcoded-navbar"
-  [ngClass]="{
-    'navbar-collapsed': navCollapsed,
-    'theme-horizontal': this.nextConfig['layout'] === 'horizontal',
-    'mob-open': navCollapsedMob
-  }"
-  (onNavMobCollapse)="navMobClick()"
-></app-navigation>
-<app-nav-bar
-  class="navbar pcoded-header navbar-expand-lg navbar-light"
-  (onNavCollapse)="this.navCollapsed = !this.navCollapsed"
-  (onNavHeaderMobCollapse)="navMobClick()"
-></app-nav-bar>
-<div class="pcoded-main-container" [@routeAnimations]="getState(o)">
-  <div
-    class="pcoded-wrapper"
-    [ngClass]="{
-      container:
-        this.nextConfig.layout === 'horizontal' &&
-        this.nextConfig.subLayout === 'horizontal-2'
-    }"
-  >
-    <div class="pcoded-content">
-      <div class="pcoded-inner-content">
-        <div class="main-body">
-          <div class="page-wrapper">
-            <app-breadcrumb></app-breadcrumb>
-            <router-outlet router-outlet #o="outlet"></router-outlet>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<a class="shell__skip" href="#shell-main">{{ 'shell.skip_to_content' | translate }}</a>
+<div class="shell">
+  <app-top-bar class="shell__top" />
+  <mat-sidenav-container class="shell__body">
+    <mat-sidenav
+      id="shell-sidenav"
+      class="shell__sidenav"
+      [class.shell__sidenav--rail]="shell.railMode()"
+      [mode]="shell.sidenavMode()"
+      [opened]="shell.sidenavOpened()"
+      (closedStart)="shell.closeDrawer()"
+    >
+      <app-shell-nav [groups]="navGroups()" [rail]="shell.railMode()" (navigate)="shell.closeDrawer()" />
+    </mat-sidenav>
+    <mat-sidenav-content class="shell__content">
+      <main id="shell-main" class="shell__main" tabindex="-1">
+        <!-- Legacy title/breadcrumb for pages not yet on <app-page-header>
+             (removed once every page is migrated, #24-#26). -->
+        <app-breadcrumb></app-breadcrumb>
+        <router-outlet></router-outlet>
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
 </div>
-<app-configuration></app-configuration>
 <app-loading-logo
   [isLoading]="loaderService.isLoading()"
   [bar]="true"

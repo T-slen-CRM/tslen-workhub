@@ -50,6 +50,23 @@ describe('ShellNavComponent', () => {
     expect(fixture.nativeElement.querySelector('nav').classList).toContain('shell-nav--rail');
   });
 
+  it('shows a count badge on an item that has one, with the count in its accessible name', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('badges', { pending: 3 });
+    fixture.detectChanges();
+
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/admin/pending"]');
+    expect(link.querySelector('.shell-nav__badge')?.textContent?.trim()).toBe('3');
+    expect(fixture.nativeElement.querySelectorAll('.shell-nav__badge').length).toBe(1);
+  });
+
+  it('hides the badge when the count is zero or unknown', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('badges', { pending: 0 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.shell-nav__badge')).toBeNull();
+  });
+
   it('tells the shell when a link is used, so a phone drawer can close', () => {
     const fixture = render();
     let navigated = 0;

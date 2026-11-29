@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 
 export const NAV_COLLAPSED_STORAGE_KEY = 'workhub.nav-collapsed';
-/** Below this width the sidebar is a slide-over drawer (ADR 0002). */
+/** Below this width the sidebar is a slide-over drawer (ADR 0003). */
 export const HANDSET_QUERY = '(max-width: 959.98px)';
 
 /** Sidebar state for the app shell: rail collapse on wide screens, drawer on phones. */

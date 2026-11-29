@@ -25,7 +25,7 @@ describe('PendingAggridComponent', () => {
   }
 
   // Every table goes through app-ag-grid-table, so it picks up the shared
-  // Theming API theme (ADR 0002); a raw <ag-grid-angular> here was the one
+  // Theming API theme (ADR 0003); a raw <ag-grid-angular> here was the one
   // grid still depending on the legacy ag-theme-material CSS.
   it('renders through the shared app-ag-grid-table, not a raw ag-grid-angular', () => {
     const el = render();

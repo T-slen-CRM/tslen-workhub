@@ -89,7 +89,7 @@ describe('AgGridTableComponent', () => {
     });
   });
 
-  describe('theming (ADR 0002)', () => {
+  describe('theming (ADR 0003)', () => {
     function gridEl() {
       TestBed.configureTestingModule({ declarations: [AgGridTableComponent], schemas: [NO_ERRORS_SCHEMA] });
       const fixture = TestBed.createComponent(AgGridTableComponent);

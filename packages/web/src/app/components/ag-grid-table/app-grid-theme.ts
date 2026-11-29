@@ -1,7 +1,7 @@
 import { themeQuartz } from 'ag-grid-community';
 
 /**
- * ag-Grid Theming API parameters, read from the Material 3 tokens (ADR 0002).
+ * ag-Grid Theming API parameters, read from the Material 3 tokens (ADR 0003).
  * The tokens are `light-dark()` values, so tables follow the light/dark
  * scheme automatically, with no separate dark theme.
  */

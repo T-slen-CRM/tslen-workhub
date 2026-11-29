@@ -1,9 +1,4 @@
-import {
-  Component,
-  Input,
-  OnInit,
-  ChangeDetectionStrategy, OnDestroy,
-} from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, OnDestroy, input } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DataService } from '../../../../../services/data.service';
 import { ToastrService } from 'ngx-toastr';
@@ -21,7 +16,7 @@ import { Subscription, take } from 'rxjs';
 export class NotificationFormComponent implements OnInit, OnDestroy {
   public form: FormGroup;
   public loading: boolean;
-  @Input() usersData: any;
+  readonly usersData = input<any>();
   private subscriptions: Subscription;
 
   constructor(
@@ -51,7 +46,7 @@ export class NotificationFormComponent implements OnInit, OnDestroy {
       const data: Notifications =
         this.notificationService.prepareNotificationsForAllUsers(
           this.form.value,
-          this.usersData,
+          this.usersData(),
         );
       const createNotification: Subscription = this.dataService
         .postData('/notifications/create', data)

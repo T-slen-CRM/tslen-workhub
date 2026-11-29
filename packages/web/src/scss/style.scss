@@ -1,7 +1,7 @@
 // Global styles that aren't part of the Material 3 theme or the console
 // building blocks (shell/_console.scss). The purchased pcoded admin template
 // partials and Bootstrap that used to be imported here were removed in #27
-// (ADR 0002); base element styles now live in shell/_reboot.scss.
+// (ADR 0003); base element styles now live in shell/_reboot.scss.
 @use "themes/font/fontawesome";
 
 //mat-custom

@@ -15,6 +15,7 @@ import { ActiveMeetingCallService } from '../../../pages/live-kit/active-meeting
 import { AuthenticationService } from '../../../services/auth.service';
 import { ShellStateService } from '../../../shell/shell-state.service';
 import { visibleNavGroups } from '../../../shell/shell-navigation';
+import { NavBadgesService } from '../../../shell/nav-badges.service';
 
 /** Dialog result when the invite stopped ringing elsewhere: nothing is sent back to the server. */
 const ENDED_ELSEWHERE = 'ended-elsewhere';
@@ -29,7 +30,7 @@ const INCOMING_RING_TIMEOUT_MS = 60_000;
   standalone: false,
 })
 /**
- * The app shell (ADR 0002): full-width top bar over a sidenav that collapses
+ * The app shell (ADR 0003): full-width top bar over a sidenav that collapses
  * to an icon rail on wide screens and becomes a slide-over drawer below
  * 960px. Also hosts the app-wide call overlays.
  */
@@ -37,6 +38,7 @@ export class AdminComponent {
   protected readonly shell = inject(ShellStateService);
   private readonly caller = inject(AuthenticationService).authDataSignal;
   readonly navGroups = computed(() => visibleNavGroups(this.caller().role));
+  protected readonly navBadges = inject(NavBadgesService);
 
   private dialogRef?: MatDialogRef<IncomingCallComponent, boolean | typeof ENDED_ELSEWHERE>;
   private ringingInviteId?: string;
@@ -53,6 +55,7 @@ export class AdminComponent {
     private dialog: MatDialog,
     private liveKitWebSocketService: LiveKitWebSocketService,
   ) {
+    this.navBadges.load(this.caller().role);
     // Listen for incoming calls
     this.liveKitWebSocketService.incomingCall$.subscribe((data) => {
       this.handleIncomingCall(data);

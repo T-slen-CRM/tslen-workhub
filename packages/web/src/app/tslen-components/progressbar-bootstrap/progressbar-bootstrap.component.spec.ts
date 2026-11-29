@@ -10,7 +10,7 @@ describe('ProgressbarBootstrapComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  // ADR 0002 / #27: a Material progress bar, not Bootstrap's .progress markup.
+  // ADR 0003 / #27: a Material progress bar, not Bootstrap's .progress markup.
   it('renders one labelled Material progress bar per upload', () => {
     const el = render([{ name: 'a.pdf', value: 40 }, { name: 'b.png', value: 100 }]);
     const bars = el.querySelectorAll('mat-progress-bar');

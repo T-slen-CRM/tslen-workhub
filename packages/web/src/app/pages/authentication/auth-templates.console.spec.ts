@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
-// #25 / ADR 0002: auth pages use the console auth classes (shell/_console.scss),
+// #25 / ADR 0003: auth pages use the console auth classes (shell/_console.scss),
 // not Bootstrap. A page counts as migrated only when no Bootstrap classes remain.
 const BOOTSTRAP_CLASS = /^(row|card|col(-[a-z]+)?-\d+|card-body|img-fluid|alert|alert-danger|form-control|input-group|btn(-[a-z]+)?|m[trblxy]?-\d|p[trblxy]?-\d|f-w-\d+|align-items-[a-z]+|text-center)$/;
 

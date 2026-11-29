@@ -1,6 +1,6 @@
 // ag-Grid is themed through its Theming API (APP_GRID_THEME in
 // components/ag-grid-table/app-grid-theme.ts), which injects its own CSS
-// and reads colours from the Material 3 tokens (ADR 0002). The legacy
+// and reads colours from the Material 3 tokens (ADR 0003). The legacy
 // ag-grid.css / ag-theme-material.css imports and the hard-coded colour
 // overrides that used to live here are gone: loading the legacy CSS next to
 // a Theming API theme makes the two fight. Only layout rules that are

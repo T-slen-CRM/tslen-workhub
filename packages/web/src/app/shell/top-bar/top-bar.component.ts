@@ -10,7 +10,7 @@ import { ShellStateService } from '../shell-state.service';
 import { companyLabel } from '../shell-navigation';
 
 /**
- * Full-width top bar (ADR 0002): menu toggle, logo, read-only Company label,
+ * Full-width top bar (ADR 0003): menu toggle, logo, read-only Company label,
  * room reserved for global search (not built yet), notifications, account.
  */
 @Component({

@@ -67,6 +67,20 @@
   text-overflow: ellipsis;
 }
 
+.shell-nav__badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-small);
+  font-weight: 600;
+}
+
 .shell-nav__ext {
   margin-left: auto;
   width: 16px;
@@ -87,8 +101,19 @@
   }
 
   .shell-nav__item {
+    position: relative;
     justify-content: center;
     padding: 0;
     margin: 2px 12px;
+  }
+
+  // In the icon rail the count sits on the icon's corner.
+  .shell-nav__badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
   }
 }

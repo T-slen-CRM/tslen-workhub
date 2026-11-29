@@ -6,7 +6,7 @@ import { ThemePreferenceService } from './theme-preference.service';
 
 /**
  * Legacy RxJS facade over ThemePreferenceService, kept so pages that still
- * subscribe to `isDarkTheme` work until they are migrated (ADR 0002).
+ * subscribe to `isDarkTheme` work until they are migrated (ADR 0003).
  * New code should inject ThemePreferenceService directly.
  */
 @Injectable({

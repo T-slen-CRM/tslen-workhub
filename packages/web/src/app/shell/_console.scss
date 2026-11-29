@@ -1,10 +1,12 @@
-// Shared console-style building blocks (ADR 0002), global on purpose so
+// Shared console-style building blocks (ADR 0003), global on purpose so
 // migrated pages compose them instead of re-declaring borders and spacing.
 // Everything reads the Material 3 tokens, so light and dark come for free.
 
 // A flat bordered surface: tables, forms and settings sections sit in one.
 .console-card {
   display: block;
+  // Scopes a <app-loading-logo> overlay inside the card to the card.
+  position: relative;
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   border: 1px solid var(--mat-sys-outline-variant);
@@ -74,7 +76,7 @@
 
 // ---------------------------------------------------------------------------
 // Auth pages (sign-in, sign-up, password reset, ...): a centred card on a
-// neutral background, like a cloud console's sign-in (ADR 0002, #25).
+// neutral background, like a cloud console's sign-in (ADR 0003, #25).
 .auth-page {
   min-height: 100dvh;
   display: grid;

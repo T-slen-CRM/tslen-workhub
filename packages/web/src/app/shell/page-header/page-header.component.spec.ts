@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { PageHeaderComponent, PageHeaderCrumb } from './page-header.component';
 
 @Component({
@@ -52,6 +53,12 @@ describe('PageHeaderComponent', () => {
 
   it('omits the breadcrumb trail when there are no crumbs', () => {
     expect(render({ crumbs: [] }).querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
+  });
+
+  // The deleted breadcrumb set the tab title per page; the page header does now.
+  it('sets the browser tab title from the page heading', () => {
+    render();
+    expect(TestBed.inject(Title).getTitle()).toBe('Inventory | CRM');
   });
 
   it('projects page actions and tabs into their slots', () => {

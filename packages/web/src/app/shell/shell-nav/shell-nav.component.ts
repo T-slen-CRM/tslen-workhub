@@ -18,5 +18,7 @@ export class ShellNavComponent {
   readonly groups = input.required<readonly ShellNavGroup[]>();
   /** Icon-only rail: labels hidden, names moved to aria-label and a tooltip. */
   readonly rail = input(false);
+  /** Counts to show next to items, keyed by item id (e.g. open Pending requests). */
+  readonly badges = input<Record<string, number | null>>({});
   readonly navigate = output<void>();
 }

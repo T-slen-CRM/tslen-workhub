@@ -13,7 +13,7 @@ export type ColorScheme = 'light' | 'dark';
 
 export const THEME_PREFERENCE_STORAGE_KEY = 'workhub.theme-preference';
 const PREFERENCES: readonly ThemePreference[] = ['light', 'dark', 'system'];
-// Follow the OS unless the user picks light or dark (ADR 0002). Keep in sync
+// Follow the OS unless the user picks light or dark (ADR 0003). Keep in sync
 // with the pre-boot script in index.html.
 const DEFAULT_PREFERENCE: ThemePreference = 'system';
 
@@ -21,7 +21,7 @@ const DEFAULT_PREFERENCE: ThemePreference = 'system';
  * The user's light/dark/system choice, remembered per browser.
  *
  * Applies the resolved scheme as `color-scheme` on `<html>`, which is what
- * the Material 3 theme's `light-dark()` tokens switch on (see ADR 0002).
+ * the Material 3 theme's `light-dark()` tokens switch on (see ADR 0003).
  * It also toggles a `body.dark-theme` class, still used by a few component
  * styles via :host-context(.dark-theme).
  */

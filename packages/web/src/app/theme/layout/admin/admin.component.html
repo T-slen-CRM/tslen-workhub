@@ -10,7 +10,7 @@
       [opened]="shell.sidenavOpened()"
       (closedStart)="shell.closeDrawer()"
     >
-      <app-shell-nav [groups]="navGroups()" [rail]="shell.railMode()" (navigate)="shell.closeDrawer()" />
+      <app-shell-nav [groups]="navGroups()" [rail]="shell.railMode()" [badges]="navBadges.badges()" (navigate)="shell.closeDrawer()" />
     </mat-sidenav>
     <mat-sidenav-content class="shell__content">
       <main id="shell-main" class="shell__main" tabindex="-1">

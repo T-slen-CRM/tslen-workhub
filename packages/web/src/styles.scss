@@ -2,7 +2,7 @@
 
 // ag-Grid no longer loads any precompiled theme CSS: every grid goes through
 // app-ag-grid-table, which applies the Theming API theme built from the
-// Material tokens (components/ag-grid-table/app-grid-theme.ts, ADR 0002).
+// Material tokens (components/ag-grid-table/app-grid-theme.ts, ADR 0003).
 /* You can add global styles to this file, and also import other style files */
 
 // Order matters: theme tokens and base styles first, then third-party CSS,

@@ -24,7 +24,7 @@ export interface ShellNavGroup {
 }
 
 // "Work", not "Workspace": the glossary reserves workspace-like words for
-// Company (ADR 0002).
+// Company (ADR 0003).
 const NAV_GROUPS: readonly ShellNavGroup[] = [
   {
     id: 'work',

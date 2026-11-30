@@ -1,10 +1,11 @@
+import { HelpersModule } from '../helpers/helpers.module';
+import { PageHeaderComponent } from '../shell/page-header/page-header.component';
 import { NgModule } from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {SharedModule} from "../theme/shared/shared.module";
 import {AdminRoutingModule} from "./admin-routing.module";
 import {ComponentsModule} from "../components/components.module";
 import {MatSelectModule} from "@angular/material/select";
-import {DatePickerModule} from "../theme/shared/components/date-picker/date-picker.module";
 import {MatIconModule} from "@angular/material/icon";
 import {MatMenuModule} from "@angular/material/menu";
 import {MatButtonModule} from "@angular/material/button";
@@ -34,13 +35,14 @@ import { TranslateModule } from '@ngx-translate/core';
 @NgModule({
     imports: [
         TranslateModule,
+        HelpersModule,
+        PageHeaderComponent,
         CommonModule,
         SharedModule,
         DirectivesModule,
         AdminRoutingModule,
         ComponentsModule,
         MatSelectModule,
-        DatePickerModule,
         MatIconModule,
         MatMenuModule,
         MatButtonModule,

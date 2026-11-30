@@ -1,6 +1,6 @@
 .phase-order-list {
   max-width: 100%;
-    border: solid 1px #ccc;
+    border: solid 1px var(--mat-sys-outline-variant);
     min-height: 40px;
     display: flex;
     flex-direction: row;
@@ -12,8 +12,8 @@
 
 .phase-order-item {
   padding: 5px 5px;
-  border-right: solid 1px #ccc;
-  color: rgba(0, 0, 0, 0.87);
+  border-right: solid 1px var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface);
   display: flex;
   flex-direction: row;
   align-items: center;

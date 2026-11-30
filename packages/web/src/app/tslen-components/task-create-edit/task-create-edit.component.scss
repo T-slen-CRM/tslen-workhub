@@ -1,14 +1,12 @@
-@use "sass:color";
-
 .input-mat-select {
   width: 100%;
   .btn-remove-estimate{
     display: contents;
     cursor: pointer;
-    color: grey;
+    color: var(--mat-sys-on-surface-variant);
   }
   .btn-remove-estimate:hover{
-    color: red;
+    color: var(--mat-sys-error);
   }
   // Compact the field: the default MDC outline field reserves more
   // vertical padding than this card needs; subscriptSizing="dynamic"
@@ -29,14 +27,9 @@
   display: flex;
   justify-content: space-between;
 }
-// Matches this app's real Angular Material theme (the prebuilt
-// indigo-pink.css imported in angular.json, not an invented color) so
-// every accent on this card - Save button, focus rings, these toggles -
-// stays one consistent palette instead of clashing shades of blue.
-// $task-primary-color-dark matches custom-dark-theme.scss's own
-// $buttons-color, for the same reason in dark mode.
-$task-primary-color: #3f51b5;
-$task-primary-color-dark: #4051b5;
+// Accents come from the M3 theme (ADR 0003) so this card follows the
+// app's primary colour in both light and dark.
+$task-primary-color: var(--mat-sys-primary);
 
 .task-dialog {
   display: flex;
@@ -80,16 +73,13 @@ $task-primary-color-dark: #4051b5;
   }
   .task-dialog-sidebar {
     width: 37%;
-    background-color: #fff;
+    background-color: var(--mat-sys-surface-container);
     border-radius: 8px;
     padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-}
-:host-context(.dark-theme) .task-dialog-sidebar {
-  background-color: color.adjust(#122442, $lightness: -2%, $space: hsl);
 }
 .sidebar-row {
   .sidebar-value {
@@ -105,7 +95,7 @@ $task-primary-color-dark: #4051b5;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: #6d7c87;
+  color: var(--mat-sys-on-surface-variant);
   margin-bottom: 4px;
 }
 .field-label-row {
@@ -125,7 +115,7 @@ $task-primary-color-dark: #4051b5;
   .activity-tabs {
     display: flex;
     gap: 4px;
-    border-bottom: 1px solid #dadada;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
     margin-bottom: 12px;
     .activity-tab {
       background: none;
@@ -133,20 +123,23 @@ $task-primary-color-dark: #4051b5;
       padding: 8px 12px;
       cursor: pointer;
       border-bottom: 2px solid transparent;
+      color: var(--mat-sys-on-surface-variant);
+      border-radius: 4px 4px 0 0;
+      &:hover {
+        background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+      }
       &.active {
+        color: var(--mat-sys-on-surface);
         border-bottom-color: $task-primary-color;
         font-weight: 600;
       }
     }
   }
   .activity-empty-state {
-    color: #6d7c87;
+    color: var(--mat-sys-on-surface-variant);
     font-size: 0.875rem;
     padding: 12px 0;
   }
-}
-:host-context(.dark-theme) .activity-tabs .activity-tab.active {
-  border-bottom-color: $task-primary-color-dark;
 }
 .description-preview {
   max-height: 150px;
@@ -165,9 +158,6 @@ $task-primary-color-dark: #4051b5;
   padding: 4px 0;
   font-size: 0.875rem;
   white-space: nowrap;
-}
-:host-context(.dark-theme) .description-collapse-btn {
-  color: $task-primary-color-dark;
 }
 // The "Done" icon (visible whenever a field is actively being edited)
 // always stays visible - hiding it while typing would remove your only
@@ -202,12 +192,6 @@ $task-primary-color-dark: #4051b5;
     }
   }
 }
-:host-context(.dark-theme) .title-block .field-edit-btn,
-:host-context(.dark-theme) .title-block .field-done-btn,
-:host-context(.dark-theme) .description-block .field-edit-btn,
-:host-context(.dark-theme) .description-block .field-done-btn {
-  color: $task-primary-color-dark;
-}
 .attachment-chips {
   display: flex;
   flex-wrap: wrap;
@@ -221,14 +205,14 @@ $task-primary-color-dark: #4051b5;
   max-width: 100%;
   padding: 4px 6px 4px 8px;
   border-radius: 14px;
-  background-color: #f4f5fa;
+  background-color: var(--mat-sys-surface-container-high);
   font-size: 0.8rem;
   .attachment-chip-icon {
     font-size: 16px;
     width: 16px;
     height: 16px;
     flex-shrink: 0;
-    color: #6d7c87;
+    color: var(--mat-sys-on-surface-variant);
   }
   .attachment-chip-name {
     overflow: hidden;
@@ -251,7 +235,7 @@ $task-primary-color-dark: #4051b5;
     height: 16px;
     flex-shrink: 0;
     cursor: pointer;
-    color: #6d7c87;
+    color: var(--mat-sys-on-surface-variant);
     ::ng-deep .mat-icon {
       font-size: 14px;
       width: 14px;
@@ -259,12 +243,9 @@ $task-primary-color-dark: #4051b5;
       line-height: 14px;
     }
     &:hover {
-      color: darkred;
+      color: var(--mat-sys-error);
     }
   }
-}
-:host-context(.dark-theme) .attachment-chip {
-  background-color: color.adjust(#122442, $lightness: -2%, $space: hsl);
 }
 // Reskins the shared upload-files component's own button (a full-size
 // mat-raised-button by default, used as-is by its other two consumers) to

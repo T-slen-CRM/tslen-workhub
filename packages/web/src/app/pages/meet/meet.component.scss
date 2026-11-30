@@ -1,4 +1,14 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .copy-link-btn{
     font-size: 16px;
     cursor: pointer;
   }
+.meeting-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

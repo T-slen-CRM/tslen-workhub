@@ -1,0 +1,62 @@
+// Theme @kolkov/angular-editor (task descriptions, posts) through its own
+// --ae-* custom properties, mapped to M3 tokens so it follows light/dark
+// (ADR 0003). Its defaults are hard-coded light greys and yellows.
+angular-editor {
+  --ae-gap: 0;
+  --ae-toolbar-bg-color: var(--mat-sys-surface-container);
+  --ae-toolbar-border-radius: 1px solid var(--mat-sys-outline-variant);
+  --ae-toolbar-padding: 6px;
+  --ae-button-bg-color: transparent;
+  --ae-button-border: 1px solid transparent;
+  --ae-button-hover-bg-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  --ae-button-active-bg-color: var(--mat-sys-secondary-container);
+  --ae-button-active-hover-bg-color: color-mix(in srgb, var(--mat-sys-on-secondary-container) 12%, var(--mat-sys-secondary-container));
+  --ae-button-disabled-bg-color: transparent;
+  --ae-button-radius: 4px;
+  --ae-picker-color: var(--mat-sys-on-surface);
+  --ae-picker-label-color: var(--mat-sys-surface-container);
+  --ae-picker-option-bg-color: var(--mat-sys-surface-container-high);
+  --ae-picker-option-hover-bg-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, var(--mat-sys-surface-container-high));
+  --ae-picker-option-active-bg-color: var(--mat-sys-secondary-container);
+  --ae-picker-option-focused-bg-color: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-surface-container-high));
+  --ae-text-area-border: 1px solid var(--mat-sys-outline-variant);
+  --ae-text-area-border-radius: 0 0 8px 8px;
+  --ae-focus-outline-color: 2px solid var(--mat-sys-primary);
+
+  color: var(--mat-sys-on-surface);
+
+  // Toolbar and text area read as one bordered field.
+  .angular-editor-toolbar {
+    border-radius: 8px 8px 0 0;
+    border-bottom: none !important;
+    font: var(--mat-sys-label-medium);
+  }
+
+  .angular-editor-button {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .ae-picker-label {
+    border-color: var(--mat-sys-outline-variant);
+    &:hover {
+      background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+    }
+  }
+
+  .ae-picker-options {
+    border-color: var(--mat-sys-outline-variant);
+    box-shadow: var(--mat-sys-level2);
+  }
+
+  .angular-editor-textarea {
+    font: var(--mat-sys-body-medium);
+    background-color: var(--mat-sys-surface-container-lowest) !important;
+    &::after {
+      background-color: transparent !important;
+    }
+  }
+
+  [contenteditable='true']:empty::before {
+    color: var(--mat-sys-on-surface-variant) !important;
+  }
+}

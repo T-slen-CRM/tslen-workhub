@@ -1,0 +1,33 @@
+<header class="top-bar">
+  <button
+    mat-icon-button
+    type="button"
+    class="top-bar__toggle"
+    aria-controls="shell-sidenav"
+    [attr.aria-expanded]="navExpanded()"
+    [attr.aria-label]="'shell.toggle_nav' | translate"
+    (click)="shell.toggleNav()"
+  >
+    <mat-icon>menu</mat-icon>
+  </button>
+
+  <a class="top-bar__brand" routerLink="/pages/main-wall" [attr.aria-label]="'shell.home' | translate">
+    <img src="assets/images/tslen/T-SLEN_2.png" alt="" />
+  </a>
+
+  @if (company(); as c) {
+    <span class="top-bar__company">
+      <mat-icon aria-hidden="true">{{ c.kind === 'platform' ? 'public' : 'domain' }}</mat-icon>
+      <span class="top-bar__company-text">
+        <span class="cdk-visually-hidden">{{ 'shell.company' | translate }}: </span>
+        {{ c.kind === 'platform' ? ('shell.platform' | translate) : c.name }}
+      </span>
+    </span>
+  }
+
+  <!-- Reserved for global search (ADR 0003: not part of this effort). -->
+  <span class="top-bar__search-slot"></span>
+
+  <app-notification-bell [userId]="userId()" />
+  <app-account-menu />
+</header>

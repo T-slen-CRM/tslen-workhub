@@ -42,7 +42,7 @@ const routes: Routes = [
         loadChildren: () => import('./call/call.module').then(module => module.CallModule)
       },
       {
-        path: 'manage-users', component: ManageUsersComponent, data: { animation: 'ManageUsersComponent'}
+        path: 'manage-users', component: ManageUsersComponent, data: { animation: 'ManageUsersComponent' }
       },
       {
         path: 'meet', component: MeetComponent, data: { animation: 'MeetComponent'}

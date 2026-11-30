@@ -1,0 +1,64 @@
+// Material 3 theme for the whole app (ADR 0003).
+//
+// One theme, two colour schemes: `theme-type: color-scheme` makes every
+// --mat-sys-* token a `light-dark()` value, so the scheme follows the
+// `color-scheme` property ThemePreferenceService sets on <html>.
+// Palettes come from `_theme-colors.scss`, generated from the #4f46e5 seed
+// by `ng generate @angular/material:theme-color`; regenerate it, don't
+// hand-edit it, to change the accent.
+@use '@angular/material' as mat;
+@use './theme-colors' as colors;
+
+$font-family: ('Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif);
+
+html {
+  color-scheme: light;
+
+  @include mat.theme((
+    color: (
+      primary: colors.$primary-palette,
+      tertiary: colors.$tertiary-palette,
+      theme-type: color-scheme,
+    ),
+    typography: (
+      plain-family: $font-family,
+      brand-family: $font-family,
+    ),
+    density: -2,
+  ));
+
+  // M3 caps every dialog surface at 560px, which overrode the explicit
+  // `width` the existing dialogs pass (the task card asks for 90%) and
+  // squeezed them. Drop the surface cap so each dialog's own config decides
+  // (MatDialogConfig's maxWidth, 80vw by default, or wider where a dialog
+  // asks for it, e.g. the pre-join lobby's 95vw).
+  @include mat.dialog-overrides((
+    container-max-width: none,
+  ));
+
+  // M3 renders mat-raised-button ("protected") as a surface-coloured pill
+  // with primary text, which all but disappears on dark dialogs. The app
+  // uses raised buttons as its primary call to action (Save, Create, ...),
+  // as M2's filled raised button did, so keep them filled with primary.
+  @include mat.button-overrides((
+    protected-container-color: var(--mat-sys-primary),
+    protected-label-text-color: var(--mat-sys-on-primary),
+    protected-state-layer-color: var(--mat-sys-on-primary),
+    protected-ripple-color: color-mix(in srgb, var(--mat-sys-on-primary) 12%, transparent),
+  ));
+
+  @media (prefers-contrast: more) {
+    @include colors.high-contrast-overrides(color-scheme);
+  }
+}
+
+// `mat.theme()` only emits --mat-sys-* tokens. The `.mat-typography`
+// heading/body rules (and the .mat-headline-*/.mat-body-* classes) that the
+// old prebuilt indigo-pink.css shipped come from the typography hierarchy,
+// which dialogs using <mat-dialog-content class="mat-typography"> rely on.
+@include mat.typography-hierarchy(mat.define-theme((
+  typography: (
+    plain-family: $font-family,
+    brand-family: $font-family,
+  ),
+)));

@@ -2,12 +2,10 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
-import { AlertModule, BreadcrumbModule, CardModule, ModalModule } from './components';
 import { DataFilterPipe } from './components/data-table/data-filter.pipe';
 
 import { NgClickOutsideModule} from 'ng-click-outside2';
 import { SpinnerComponent } from './components/spinner/spinner.component';
-import {DarkModeButtonModule} from "./components/dark-mode-button/dark-mode-button.module";
 import {MatStepperModule} from "@angular/material/stepper";
 import {NotificationModalModule} from "./components/notification-modal/notification-modal.module";
 import {
@@ -26,11 +24,6 @@ const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
     PerfectScrollbarModule,
     FormsModule,
     ReactiveFormsModule,
-    AlertModule,
-    CardModule,
-    BreadcrumbModule,
-    ModalModule,
-    DarkModeButtonModule,
     NotificationModalModule
   ],
   exports: [
@@ -39,10 +32,6 @@ const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
     PerfectScrollbarModule,
     FormsModule,
     ReactiveFormsModule,
-    AlertModule,
-    CardModule,
-    BreadcrumbModule,
-    ModalModule,
     DataFilterPipe,
     NgClickOutsideModule,
     SpinnerComponent,

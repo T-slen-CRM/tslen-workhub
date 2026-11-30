@@ -1,4 +1,7 @@
-<br>
+<app-page-header
+  [heading]="'navigation.meet' | translate"
+  [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.meet' | translate }]"
+/>
 <div class="make-request-btn-container">
             <button mat-stroked-button
                     class="make-request-btn"
@@ -11,8 +14,10 @@
 @if (googlePermissions && googlePermissions.meetingSpace
     && meeting$ | async; as meeting
         ) {
-    <a href="{{meeting.uri}}" target="_blank">{{meeting.uri}}</a>
-    <mat-icon class="copy-link-btn" appCopyText [copyText]="meeting.uri">content_copy</mat-icon>
+    <div class="meeting-link">
+        <a href="{{meeting.uri}}" target="_blank">{{meeting.uri}}</a>
+        <mat-icon class="copy-link-btn" appCopyText [copyText]="meeting.uri">content_copy</mat-icon>
+    </div>
 }
 <app-google-permissions
                     [googlePermissions]="googlePermissions"

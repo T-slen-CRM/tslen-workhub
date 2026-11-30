@@ -11,8 +11,8 @@
     </mat-dialog-content>
     <mat-dialog-actions class="dialog-action-button">
         <div class="save-cancel-btn-container">
-            <button mat-button mat-stroked-button color="primary" [mat-dialog-close]="true">{{'task.phase.sort.button.cancel'| translate}}</button>
-            <button mat-button mat-raised-button color="primary"
+            <button mat-stroked-button color="primary" [mat-dialog-close]="true">{{'task.phase.sort.button.cancel'| translate}}</button>
+            <button mat-raised-button color="primary"
                     (click)="onSubmit()"
                     [disabled]="false"
             >{{'task.phase.sort.button.save' | translate}}</button>

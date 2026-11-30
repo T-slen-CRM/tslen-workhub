@@ -1,11 +1,11 @@
-<div class="info-alert">
-    <span class="info-alert-closebtn" onclick="parentElement.style.display='none';">&times;</span>
+@if (!dismissed()) {
+<div class="info-alert" role="status">
     <div class="info-container">
-        <div>
-            <mat-icon class="info-icon">info_outline</mat-icon>
-        </div>
-        <div>
-            {{message}}
-        </div>
+        <mat-icon class="info-icon">info</mat-icon>
+        <span>{{ message() }}</span>
     </div>
+    <button type="button" class="info-alert-closebtn" [attr.aria-label]="'info_alert.dismiss' | translate" (click)="dismissed.set(true)">
+        <mat-icon>close</mat-icon>
+    </button>
 </div>
+}

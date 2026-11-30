@@ -1,22 +1,25 @@
  .main-inventory {
      position: relative;
      height: 100%;
-     min-height: 100vh;
+     
      display: flex;
      flex-direction: column;
 
      .mat-text-field {
-       width: 35%;
+       width: 100%;
+    max-width: 560px;
      }
 
      .mat-textarea-field {
-       width: 35%;
+       width: 100%;
+    max-width: 560px;
      }
 
      .mid-text-field {
        display: flex;
        gap: 10px;
-       width: 35%;
+       width: 100%;
+    max-width: 560px;
      }
 
      .price-field {
@@ -28,7 +31,8 @@
      }
 
      .mid-text-field-full {
-       width: 35%;
+       width: 100%;
+    max-width: 560px;
        display: flex;
        gap: 10px;
      }
@@ -69,7 +73,7 @@
          right: 0;
          height: calc(100vh - 64px);
          width: 400px;
-         background: #f0f2f5;
+         background: var(--mat-sys-surface-container);
          padding: 24px;
          border-radius: 8px 0 0 8px;
          box-shadow: -4px 0 12px rgba(0, 0, 0, 0.1);
@@ -86,17 +90,17 @@
            .history-title {
              font-size: 28px;
              font-weight: bold;
-             color: #333;
+             color: var(--mat-sys-on-surface);
            }
 
            .close-button {
-             color: #555;
+             color: var(--mat-sys-on-surface-variant);
              font-size: 20px;
            }
          }
 
          .history-card {
-           background: #fff;
+           background: var(--mat-sys-surface-container-lowest);
            border-radius: 10px;
            padding: 16px;
            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
@@ -106,7 +110,7 @@
              font-weight: 600;
              font-size: 16px;
              margin-bottom: 12px;
-             color: #222;
+             color: var(--mat-sys-on-surface);
            }
 
            .history-row {
@@ -117,13 +121,13 @@
 
              .label {
                font-size: 14px;
-               color: #444;
+               color: var(--mat-sys-on-surface-variant);
                min-width: 70px;
              }
 
              .date {
                font-size: 14px;
-               color: #666;
+               color: var(--mat-sys-on-surface-variant);
                margin-left: auto;
              }
 

@@ -78,6 +78,11 @@
     }
   },
   "navigation": {
+    "chat": "Чат",
+    "work": "Робота",
+    "admin_group": "Адміністрування",
+    "inventory": "Інвентар",
+    "audit_log": "Журнал аудиту",
     "name": "Навігація",
     "main_wall": "Головна сторінка",
     "personal_schedule": "Особистий розклад",
@@ -422,6 +427,7 @@
     }
   },
     "inventory": {
+      "page": {"create": "Новий предмет інвентарю", "edit": "Редагувати предмет інвентарю"},
         "list": {
             "add_new": "Додати нове",
             "column_id": "ID",
@@ -616,5 +622,22 @@
     },
     "common_schedule": {
         "name_column": "Ім'я"
-    }
+    },
+  "shell": {
+    "skip_to_content": "Перейти до вмісту",
+    "toggle_nav": "Перемкнути навігацію",
+    "home": "Головна Workhub",
+    "company": "Компанія",
+    "platform": "Платформа",
+    "account": "Обліковий запис",
+    "theme": "Тема",
+    "theme_light": "Світла",
+    "theme_dark": "Темна",
+    "theme_system": "Системна",
+    "language": "Мова",
+    "main_nav": "Головна навігація"
+  },
+  "info_alert": {
+    "dismiss": "Закрити"
+  }
 }

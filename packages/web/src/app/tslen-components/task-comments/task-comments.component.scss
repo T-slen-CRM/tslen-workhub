@@ -1,5 +1,11 @@
 .task-comments {
   margin-top: 16px;
+  // A bare <h4> picks up the M3 headline style from .mat-typography in the
+  // dialog; this is a section caption, not a page heading.
+  h4 {
+    font: var(--mat-sys-title-small);
+    margin: 0 0 8px;
+  }
 }
 .task-comments-list {
   list-style: none;
@@ -17,4 +23,24 @@
   flex-direction: column;
   gap: 8px;
   margin-top: 8px;
+}
+.task-comments-form textarea {
+  font: inherit;
+  color: var(--mat-sys-on-surface);
+  background-color: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 4px;
+  padding: 8px 12px;
+  resize: vertical;
+  &::placeholder {
+    color: var(--mat-sys-on-surface-variant);
+  }
+  &:hover {
+    border-color: var(--mat-sys-outline);
+  }
+  &:focus {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -1px;
+    border-color: transparent;
+  }
 }

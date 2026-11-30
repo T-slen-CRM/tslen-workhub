@@ -5,13 +5,10 @@
   </div>
   }
   @if (this.routerId) {
-  <div>
-    <app-custom-header-page
-      [mainHeader]="mainHeaderPage"
-      [headerRoutes]="headerRoutes"
-    ></app-custom-header-page>
-    <br />
-  </div>
+  <app-page-header
+    [heading]="'people.profile.name' | translate"
+    [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.people' | translate, link: '/pages/manage-users' }, { label: 'people.profile.name' | translate }]"
+  />
   }
 
   <app-mat-tabs-dynamic>
@@ -19,14 +16,14 @@
       <br />
       <form [formGroup]="form">
         <div class="example-form">
-          <div class="mb-3 mainContent">
-            <div class="row">
-              <div class="col-md-4 col-sm-4">
+          <div class="mainContent">
+            <div class="user-profile-grid">
+              <div>
                 <div class="user-avatar-container">
                   <img
                     [src]="userAvatar ? userAvatar : defaultUserAvatar"
                     alt="..."
-                    class="img-fluid img-user-profile"
+                    class="user-profile-avatar img-user-profile"
                   />
                   <div>
                     @if (routerId){
@@ -40,7 +37,7 @@
                   </div>
                 </div>
               </div>
-              <div class="col-md-4 col-sm-4 user-settings">
+              <div class="user-settings">
                 <div>
                   <mat-form-field class="mat-text-field" appearance="outline">
                     <mat-label>{{
@@ -181,7 +178,7 @@
                 </div>
                 }
               </div>
-              <div class="col-md-4 col-sm-4 user-settings">
+              <div class="user-settings">
                 <div>
                   <mat-form-field class="mat-text-field" appearance="outline">
                     <mat-label>{{

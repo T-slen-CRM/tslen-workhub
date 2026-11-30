@@ -5,7 +5,7 @@
 .today-meetings-title {
   font-size: 14px;
   font-weight: 600;
-  color: rgba(0, 0, 0, 0.87);
+  color: var(--mat-sys-on-surface);
 }
 
 .today-meetings-list {
@@ -27,7 +27,7 @@
 .today-meetings-time {
   flex: 0 0 auto;
   min-width: 64px;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .today-meetings-name {
@@ -48,7 +48,7 @@
 
 .today-meetings-join {
   flex: 0 0 auto;
-  color: #3f51b5;
+  color: var(--mat-sys-primary);
   font-weight: 500;
   background: none;
   border: none;
@@ -64,5 +64,5 @@
 .today-meetings-empty {
   margin: 12px 0 0;
   font-size: 13px;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--mat-sys-on-surface-variant);
 }

@@ -77,3 +77,8 @@ input[type="color"]::-webkit-color-swatch {
     gap: 5px;
   }
 }
+// The date/time fields below sit flush against the checkbox otherwise.
+.use-hours-checkbox {
+  display: block;
+  margin-bottom: 20px;
+}

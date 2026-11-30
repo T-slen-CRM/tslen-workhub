@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import {
   Component,
   OnDestroy,
@@ -53,6 +54,7 @@ const enum TasksEvents {
 @Component({
   selector: 'app-tasks-list',
   imports: [
+    PageHeaderComponent,
     CommonModule,
     DragDropModule,
     ScrollingModule,

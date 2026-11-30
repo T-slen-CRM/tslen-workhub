@@ -73,6 +73,11 @@
         }
     },
     "navigation": {
+      "chat": "Chat",
+      "work": "Work",
+      "admin_group": "Admin",
+      "inventory": "Inventory",
+      "audit_log": "Audit log",
         "name": "Navigation",
         "main_wall": "Main wall",
         "personal_schedule": "Personal schedule",
@@ -416,6 +421,7 @@
       }
     },
     "inventory": {
+      "page": {"create": "New inventory item", "edit": "Edit inventory item"},
         "list": {
             "add_new": "Add new",
             "column_id": "ID",
@@ -690,5 +696,22 @@
       "column_name": "Name",
       "column_status": "Status",
       "column_actions": "Actions"
-    }
+    },
+  "shell": {
+    "skip_to_content": "Skip to content",
+    "toggle_nav": "Toggle navigation",
+    "home": "Workhub home",
+    "company": "Company",
+    "platform": "Platform",
+    "account": "Account",
+    "theme": "Theme",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_system": "System",
+    "language": "Language",
+    "main_nav": "Main"
+  },
+  "info_alert": {
+    "dismiss": "Dismiss"
+  }
 }

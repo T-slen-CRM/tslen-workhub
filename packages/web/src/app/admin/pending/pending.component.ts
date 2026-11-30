@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { DataService } from '../../services/data.service';
 import { ToastrService } from 'ngx-toastr';
 import { LanguageService } from 'src/app/language/language.service';
@@ -10,32 +10,16 @@ import { LanguageService } from 'src/app/language/language.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class PendingComponent implements OnInit {
+export class PendingComponent {
   preparedUsersData: any;
   selectedUser: any;
   selectedUserId: any;
-  headerRoutes = [{ value: 'Pending', url: '', type: 'last', params: {} }];
-  mainHeaderPage = 'Pending';
   constructor(
     private dataService: DataService,
     private toastr: ToastrService,
     public translateService: LanguageService,
   ) {}
 
-  ngOnInit(): void {
-    this.loadTranslations();
-    this.translateService.onLangChange.subscribe(() => this.loadTranslations());
-  }
-
-  loadTranslations(): void {
-    this.translateService
-      .get(['people.pending.name', 'people.pending.update_pending'])
-      .subscribe((translatedValue: string) => {
-        this.mainHeaderPage = translatedValue['people.pending.name'];
-        this.headerRoutes[0].value =
-          translatedValue['people.pending.update_pending'];
-      });
-  }
   prepareSelectedUser(data: any) {
     return data.filter((item: any) => {
       return item.currentUser;

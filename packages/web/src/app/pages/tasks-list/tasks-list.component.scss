@@ -1,25 +1,25 @@
-@use "sass:color";
 
 
 .list-container {
-  width: 250px;
-  // max-width: 100%;
-  margin: 0 25px 25px 0;
+  width: 272px;
+  margin: 0 16px 16px 0;
   display: inline-block;
   vertical-align: top;
 }
 
+// Colours come from --mat-sys-* tokens so the board follows light/dark
+// (ADR 0003). Cards sit one step above their column in either scheme:
+// white on a tinted column in light, a lighter surface on a dark column.
 .one-list {
-  border: solid 1px #ccc;
+  border: 1px solid var(--mat-sys-outline-variant);
   min-height: 60px;
-  background-color: #f2f2f2;
-  padding: 6px;
-  border-radius: 4px;
-  overflow: scroll;
+  background-color: var(--mat-sys-surface-container-low);
+  padding: 8px;
+  border-radius: 8px;
+  overflow-y: auto;
   display: block;
   height: 85vh;
   position: relative;
-
 }
 
 .cdk-drag-preview {
@@ -77,35 +77,37 @@ div.list-drop-group {
   }
 }
 .task-text {
-  color: #101820;
+  color: var(--mat-sys-on-surface);
   font-weight: 600;
-  font-size: 14px;
-  //font-line-height-base: 20px;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-
-
-
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
 }
 
 .list-box {
-  padding: 20px 10px; /* Уменьшил верхний и нижний внутренний отступ */
-  border-bottom: solid 1px #ccc;
-  color: rgba(0, 0, 0, 0.87);
+  padding: 10px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface);
   display: flex;
-  flex-direction: column; /* Изменил направление flex на вертикальное */
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 6px;
   align-items: flex-start;
   box-sizing: border-box;
   cursor: move;
-  background: white;
-  font-size: 14px;
-  box-shadow: 0px 5px 5px -3px rgb(0 0 0 / 10%), 0px 8px 10px 1px rgb(0 0 0 / 4%), 0px 3px 14px 2px rgb(0 0 0 / 2%);
-  border-radius: 4px;
-  margin-bottom: 5px;
+  background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container-high));
+  font-size: 13px;
+  border-radius: 8px;
+  margin-bottom: 6px;
   white-space: normal;
   position: relative;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  &:hover {
+    border-color: var(--mat-sys-outline);
+    box-shadow: var(--mat-sys-level1);
+  }
   a:hover {
     cursor: pointer;
+    color: var(--mat-sys-primary);
   }
 }
 
@@ -119,11 +121,12 @@ div.list-drop-group {
 // (grayscale first, so any future tag/icon color is muted automatically
 // without a per-color override here).
 .list-box--muted {
-  background: #eee;
+  background: var(--mat-sys-surface-container);
   box-shadow: none;
 
   .task-text {
-    color: rgba(0, 0, 0, 0.45);
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 0.7;
   }
 
   .tag,
@@ -137,15 +140,24 @@ div.list-drop-group {
 
 .created-icon {
   color: #28bb04;
-  transform: scale(0.8);
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
 }
 .phase-icon {
   color: #0448c7;
-  transform: scale(0.8);
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
 }
 .updated-icon {
   color: #e73a3a;
-  transform: scale(0.8);
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
 }
 
 .left-icons {
@@ -160,15 +172,13 @@ div.list-drop-group {
   display: flex;
   flex-direction: row;
   align-items: center;
-  width: 100%;
+  margin-right: 8px;
 }
 
 .stats {
-  margin-top: 10px;
-  margin-bottom: -13px;
   position: relative;
-  width: 97%;
-  color: #9fa4aa;
+  width: 100%;
+  color: var(--mat-sys-on-surface-variant);
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -183,26 +193,21 @@ div.list-drop-group {
   margin-right: 5px;
   height: 18px;
   width: 18px;
-  stroke: #9fa4aa;
   border-radius: 50%;
   object-fit: cover;
 }
 .viewer span {
   height: 18px;
   width: 18px;
-  background-color: #dadada;
+  background-color: var(--mat-sys-surface-variant);
   margin-right: -10px;
   border-radius: 50%;
-  border: 1px solid #fff;
+  border: 1px solid var(--mat-sys-surface);
   display: grid;
   align-items: center;
   text-align: center;
   font-weight: bold;
-  color: #fff;
-}
-
-.viewer span img {
-  stroke: #fff;
+  color: var(--mat-sys-on-surface-variant);
 }
 .tag {
   border-radius: 100px;
@@ -233,8 +238,6 @@ div.list-drop-group {
 }
 
 .tags {
-  margin-top: -10px;
-  padding-bottom: 10px;
   width: 100%;
   display: flex;
   align-items: center;
@@ -247,16 +250,11 @@ div.list-drop-group {
   width: 200px;
   height: 200px;
   margin: 10px;
-  background-color: #f4f5fa;
+  background-color: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+  border: 1px dashed var(--mat-sys-outline-variant);
   &:hover{
     cursor: pointer;
-    background-color: color.adjust(#f4f5fa, $lightness: -2%, $space: hsl);
-  }
-  &.dark-mode{
-    background-color: color.adjust(#122442, $lightness: -2%, $space: hsl);
-    &:hover{
-      cursor: pointer;
-      background-color: #122442;
-    }
+    background-color: var(--mat-sys-surface-container-high);
   }
 }

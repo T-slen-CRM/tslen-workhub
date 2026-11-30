@@ -1,5 +1,7 @@
-<br />
-
+<app-page-header
+  [heading]="'navigation.tasks_manager' | translate"
+  [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.tasks_manager' | translate }]"
+/>
 @if (taskProjects$ | async; as taskProjects) {
 <div>
   <div class="main-container">
@@ -47,11 +49,7 @@
     </div>
     }
     <div>
-      <mat-card
-        [ngClass]="
-          isDarkMode ? 'mat-add-card-wrapper dark-mode' : 'mat-add-card-wrapper'
-        "
-      >
+      <mat-card class="mat-add-card-wrapper">
         <mat-card-content>
           <mat-icon
             class="mat-icon-wrapper"

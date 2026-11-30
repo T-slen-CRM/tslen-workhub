@@ -78,6 +78,11 @@
     }
   },
   "navigation": {
+    "chat": "Discussion",
+    "work": "Travail",
+    "admin_group": "Administration",
+    "inventory": "Inventaire",
+    "audit_log": "Journal d'audit",
     "name": "Navigation",
     "main_wall": "Mur principal",
     "personal_schedule": "Planning personnel",
@@ -422,6 +427,7 @@
     }
   },
     "inventory": {
+      "page": {"create": "Nouvel élément d’inventaire", "edit": "Modifier l’élément d’inventaire"},
         "list": {
             "add_new": "Ajouter nouveau",
             "column_id": "ID",
@@ -616,5 +622,22 @@
     },
     "common_schedule": {
         "name_column": "Nom"
-    }
+    },
+  "shell": {
+    "skip_to_content": "Aller au contenu",
+    "toggle_nav": "Afficher ou masquer la navigation",
+    "home": "Accueil Workhub",
+    "company": "Entreprise",
+    "platform": "Plateforme",
+    "account": "Compte",
+    "theme": "Thème",
+    "theme_light": "Clair",
+    "theme_dark": "Sombre",
+    "theme_system": "Système",
+    "language": "Langue",
+    "main_nav": "Navigation principale"
+  },
+  "info_alert": {
+    "dismiss": "Fermer"
+  }
 }

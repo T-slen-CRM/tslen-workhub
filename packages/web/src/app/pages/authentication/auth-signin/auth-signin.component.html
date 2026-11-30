@@ -9,18 +9,18 @@
 
   <!--        <app-auth-header></app-auth-header>-->
 
-  <div class="auth-wrapper" id="auth-custom-mat-style">
-    <div class="auth-content">
-      <div class="card custom-card">
-        <div class="row align-items-center text-center">
-          <div class="col-md-12">
-            <div class="card-body">
+  <div class="auth-page" id="auth-custom-mat-style">
+    <div class="auth-page__content">
+      <div class="auth-card">
+        <div class="auth-card__inner auth-card__inner--center">
+          <div>
+            <div class="auth-card__body">
               <div class="main-brand-logo">
                 <img
                   src="../../../../assets/images/tslen/T-SLEN_2.png"
                   width="120"
                   alt=""
-                  class="img-fluid mb-4"
+                  class="auth-card__logo"
                 />
               </div>
 
@@ -91,7 +91,7 @@
                       }
                     </mat-form-field>
                   </div>
-                  <button class="main-btn" mat-stroked-button (click)="login()">
+                  <button class="main-btn" mat-flat-button type="submit" (click)="login()">
                     <mat-icon>login</mat-icon>
                     {{ pageTraslate['auth_signin.sign_button'] }}
                   </button>
@@ -100,15 +100,14 @@
                     {{ pageTraslate['auth_signin.text'] }}
                     <a
                       [routerLink]="['/auth/signup']"
-                      class="f-w-400 header-style"
+                      class="auth-link"
                       >{{ pageTraslate['auth_signin.create_button'] }}</a
                     >
                   </p>
                 </div>
 
                 @if (message) {
-                <div class="alert alert-danger">
-                  <button class="close" data-close="alert"></button>
+                <div class="auth-alert" role="alert">
                   <span>{{ message }}</span>
                 </div>
                 }

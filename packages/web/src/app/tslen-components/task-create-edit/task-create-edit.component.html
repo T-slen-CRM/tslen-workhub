@@ -285,7 +285,6 @@
   <mat-dialog-actions class="dialog-action-button">
     <div class="save-cancel-btn-container">
       <button
-        mat-button
         mat-stroked-button
         color="primary"
         [mat-dialog-close]="true"
@@ -293,7 +292,6 @@
         {{ 'task.form.button.cancel' | translate }}
       </button>
       <button
-        mat-button
         mat-raised-button
         color="primary"
         (click)="onSubmit()"

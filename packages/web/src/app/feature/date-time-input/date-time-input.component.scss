@@ -9,20 +9,23 @@
     top: -9px;
     left: 13px;
     height: 18px;
-    background: #fff;
+    background: var(--mat-sys-surface);
     padding: 0 5px;
     display: flex;
     align-items: center;
     gap: 3px;
     font-size: 13px;
-    font-family: "Roboto", sans-serif;
-    color: rgb(0 0 0 / 49%);
+    font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--mat-sys-on-surface-variant);
   }
   input{
     width: 100%;
     height: 40px;
     padding: 10px;
-    border: 1px solid #9e9e9ecf;
+    border: 1px solid var(--mat-sys-outline);
     border-radius: 4px;
+    background: transparent;
+    color: var(--mat-sys-on-surface);
+    color-scheme: inherit;
   }
 }

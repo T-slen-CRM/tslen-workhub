@@ -42,8 +42,8 @@
     </mat-dialog-content>
     <mat-dialog-actions class="dialog-action-button">
         <div class="save-cancel-btn-container">
-            <button mat-button mat-stroked-button color="primary" [mat-dialog-close]="true">Cancel</button>
-            <button mat-button mat-raised-button color="primary"
+            <button mat-stroked-button color="primary" [mat-dialog-close]="true">Cancel</button>
+            <button mat-raised-button color="primary"
                     (click)="onSubmit()"
                     [disabled]="form.invalid"
             >Save</button>

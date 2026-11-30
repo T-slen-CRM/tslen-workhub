@@ -1,11 +1,14 @@
-<div id="{{tableId()}}" class="ag-grid-full-height">
+<div id="{{tableId()}}" [class.ag-grid-full-height]="!autoHeight()">
     <ag-grid-angular
-            class="ag-theme-material ag-grid-angular-style ag-test"
+            class="ag-grid-angular-style ag-test"
+            [theme]="theme"
+            [loadThemeGoogleFonts]="false"
             #agGrid
             [rowData]="rowData()"
+            [domLayout]="autoHeight() ? 'autoHeight' : 'normal'"
             [animateRows]="true"
             [columnDefs]="columnDefs()"
-            [defaultColDef]="defaultColDef"
+            [defaultColDef]="defaultColDef()"
             [rowHeight]="rowHeight()"
             [components]="components()"
             [context]="context()"

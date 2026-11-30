@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { AgGridAngular } from 'ag-grid-angular';
+import { APP_GRID_THEME } from './app-grid-theme';
 
 @Component({
   selector: 'app-ag-grid-table',
@@ -24,13 +25,12 @@ export class AgGridTableComponent {
   headerHeight = input<number>(81);
   rowHeight = input<number>(38);
   tableId = input<string>();
-  public defaultColDef: any;
+  // Size the grid to its rows instead of filling the page (small tables).
+  autoHeight = input<boolean>(false);
+  defaultColDef = input<Record<string, unknown>>({ resizable: true, width: 75 });
+  readonly theme = APP_GRID_THEME;
 
   constructor() {
-    this.defaultColDef = {
-      resizable: true,
-      width: 75,
-    };
     effect(() => {
       if (this.sizeColumnsToFit() && this.agGrid) {
         setTimeout(() => {

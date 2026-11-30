@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -15,6 +16,7 @@ import { MeetingLinksManagerComponent } from '../meeting-links/meeting-links-man
   styleUrls: ['./live-kit.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    PageHeaderComponent,
     MatTabsModule,
     TranslateModule,
     CallUsersOnlineComponent,

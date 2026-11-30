@@ -5,7 +5,6 @@ import {RouterModule} from "@angular/router";
 
 import {PagesRoutingModule} from './pages-routing.module'
 
-import {DatePickerModule} from "../theme/shared/components/date-picker/date-picker.module";
 import {CommonScheduleModule} from "./common-schedule/common-schedule.module";
 import {PersonalScheduleModule} from "./personal-schedule/personal-schedule.module";
 import {MainWallModule} from "./main-wall/main-wall.module";
@@ -17,7 +16,6 @@ import {ChatComponent} from "./chat/chat.component";
     imports: [
         CommonModule,
         PagesRoutingModule,
-        DatePickerModule,
         CommonScheduleModule,
         PersonalScheduleModule,
         MainWallModule,

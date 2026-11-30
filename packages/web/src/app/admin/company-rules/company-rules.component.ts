@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import {
   Component,
   inject,
@@ -24,7 +25,7 @@ import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-company-rules',
-  imports: [
+  imports: [PageHeaderComponent, 
     CommonModule,
     MatInputModule,
     MatIconModule,

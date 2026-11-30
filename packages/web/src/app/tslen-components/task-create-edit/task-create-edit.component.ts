@@ -110,7 +110,7 @@ export class TaskCreateEditComponent implements OnInit, AfterViewChecked {
   public uploadProgressInfos: IProgressInfo[] = [];
   public isUploadingAttachments = signal<boolean>(false);
   public textEditorConfig: ITextEditor = {
-    minHeight: '400px',
+    minHeight: '200px',
     showToolbar: true,
     placeholder: 'Enter task description...',
     toolbarHiddenButtons: [

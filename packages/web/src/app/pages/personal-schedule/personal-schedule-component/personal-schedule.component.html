@@ -1,6 +1,9 @@
-<br/>
-<div class="row">
-    <div class="col-md-12 schedule-content">
+<app-page-header
+  [heading]="'navigation.personal_schedule' | translate"
+  [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.personal_schedule' | translate }]"
+/>
+<div>
+    <div class="schedule-content">
         @if (isLoadingEvents()) {
         <div class="loading-div">
             <app-loading-logo [isLoading]="true"></app-loading-logo>

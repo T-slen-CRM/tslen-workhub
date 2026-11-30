@@ -1,3 +1,5 @@
+import { TranslateModule } from '@ngx-translate/core';
+import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import {
   Component,
   inject,
@@ -19,7 +21,7 @@ interface IChipItem {
 
 @Component({
   selector: 'app-audit-log',
-  imports: [ComponentsModule],
+  imports: [TranslateModule, PageHeaderComponent, ComponentsModule],
   templateUrl: './audit-log.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./audit-log.component.scss'],

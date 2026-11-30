@@ -3,7 +3,7 @@
   border-radius: 10px;
   padding: 20px;
   .post-card-header-container{
-    border-bottom: 1px solid #ccc;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
   }
   .post-content-container{
     margin: 20px 15px 0 56px;
@@ -31,7 +31,7 @@
       height: auto;
       object-fit: contain;
       border-radius: 8px;
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--mat-sys-outline-variant);
     }
 
     &.post-content-container--expanded {
@@ -50,7 +50,7 @@
       right: 0;
       bottom: 0;
       height: 40px;
-      background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 1));
+      background: linear-gradient(to bottom, transparent, var(--mat-sys-surface));
       pointer-events: none;
     }
   }
@@ -59,7 +59,7 @@
     margin: 4px 15px 0 56px;
     background: none;
     border: none;
-    color: #4680ff;
+    color: var(--mat-sys-primary);
     cursor: pointer;
     padding: 0;
     font-size: 0.875rem;
@@ -97,4 +97,13 @@
 }
 .add-post-header{
   font-size: 20px;
+}
+
+// Moved from the deleted pcoded _menu-lite.scss (#27), now on the tokens.
+.like-icon-color {
+  color: var(--mat-sys-outline);
+}
+
+.low-red-text-color {
+  color: var(--mat-sys-error);
 }

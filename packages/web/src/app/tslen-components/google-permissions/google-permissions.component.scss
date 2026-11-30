@@ -1,0 +1,17 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.google-permissions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.google-permissions-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}

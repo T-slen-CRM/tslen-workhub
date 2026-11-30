@@ -41,6 +41,19 @@ describe('ChatComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  // The same component is the /pages/chat page and the chat panel embedded
+  // in T-slen Meet's live chat; only the page gets a page header (#26).
+  it('renders its page header when used as the chat page', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-page-header')).not.toBeNull();
+  });
+
+  it('renders no page header when embedded in another page', () => {
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-page-header')).toBeNull();
+  });
+
   it('opens exactly one chat connection, for the peer, when the component mounts', () => {
     fixture.componentRef.setInput('peerId', 7);
     fixture.componentRef.setInput('localUserId', 42);

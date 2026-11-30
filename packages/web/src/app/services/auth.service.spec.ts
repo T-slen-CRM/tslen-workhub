@@ -1,7 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { AuthenticationService } from './auth.service';
+import { AuthData, AuthenticationService } from './auth.service';
 import { ConfigurationService } from './ConfigurationService';
+
+describe('AuthData', () => {
+  it("keeps the Caller's Company name for the top bar", () => {
+    expect(new AuthData({ id: 1, company: 'Acme Logistics' }).company).toBe('Acme Logistics');
+  });
+});
 
 describe('AuthenticationService', () => {
   let service: AuthenticationService;

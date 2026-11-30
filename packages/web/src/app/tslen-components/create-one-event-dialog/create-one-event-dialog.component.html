@@ -114,7 +114,7 @@
     <div @fadeInOut>
       <mat-checkbox
         [color]="'primary'"
-        class="margin-element"
+        class="use-hours-checkbox"
         formControlName="dateWithHours"
         >{{ 'makeRequest.form.hours' | translate }}</mat-checkbox
       >
@@ -195,7 +195,6 @@
   <mat-dialog-actions class="edit-dialog-actions">
     <div class="save-cancel-btn-container">
       <button
-        mat-button
         mat-stroked-button
         color="primary"
         [mat-dialog-close]="true"
@@ -203,7 +202,6 @@
         {{ 'makeRequest.form.cancel' | translate }}
       </button>
       <button
-        mat-button
         mat-raised-button
         color="primary"
         (click)="onSubmit()"

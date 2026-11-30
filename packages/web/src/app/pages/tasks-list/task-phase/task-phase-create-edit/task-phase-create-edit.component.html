@@ -22,8 +22,8 @@
     </mat-dialog-content>
     <mat-dialog-actions class="dialog-action-button">
         <div class="save-cancel-btn-container">
-            <button mat-button mat-stroked-button color="primary" [mat-dialog-close]="true">{{'task.phase.create.button.cancel' | translate }}</button>
-            <button mat-button mat-raised-button color="primary"
+            <button mat-stroked-button color="primary" [mat-dialog-close]="true">{{'task.phase.create.button.cancel' | translate }}</button>
+            <button mat-raised-button color="primary"
                     (click)="onSubmit()"
                     [disabled]="!title.valid"
             >{{'task.phase.create.button.save' | translate }}</button>

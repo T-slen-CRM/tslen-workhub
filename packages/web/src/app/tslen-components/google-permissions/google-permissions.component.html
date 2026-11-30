@@ -21,13 +21,15 @@
         ) {
     <app-google-calendar [googleCalendarData$]="googleCalendarData()"></app-google-calendar>
 }
-<div >
-    <h6>{{'google_permissions.title' | translate}}</h6>
+<section class="google-permissions-section">
+    <h2 class="google-permissions-title">{{'google_permissions.title' | translate}}</h2>
     <app-ag-grid-table
         [rowData]="[googlePermissions()]"
         [columnDefs]="googlePermissionsColumnDefs"
         [sizeColumnsToFit]="true"
+        [headerHeight]="40"
+        [autoHeight]="true"
     >
     </app-ag-grid-table>
-</div>
+</section>
 

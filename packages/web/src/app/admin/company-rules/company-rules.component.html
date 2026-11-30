@@ -1,5 +1,10 @@
-<div class="main-company-rules-container">
-  <h6>{{ 'company_rules.title' | translate }}</h6>
+<app-page-header
+  [heading]="'navigation.company_rules' | translate"
+  [breadcrumbs]="[{ label: 'navigation.admin_group' | translate }, { label: 'navigation.company_rules' | translate }]"
+/>
+<section class="console-card main-company-rules-container">
+  <div class="console-card__body">
+  <h2 class="console-card__title">{{ 'company_rules.title' | translate }}</h2>
   <app-days-off-form
     [dataForForm]="companyDaysOff$ | async"
     [savedForm]="defaultDaysOff$"
@@ -20,8 +25,8 @@
     >
 
     @if (form.value.useScheduler) {
-    <h6>{{ 'company_rules.header' | translate }}</h6>
-    <p>
+    <h2 class="console-card__title">{{ 'company_rules.header' | translate }}</h2>
+    <p class="console-card__subtitle">
       {{ 'company_rules.text_amount' | translate }}
     </p>
     <div>
@@ -32,15 +37,15 @@
       </app-days-off-form>
     </div>
     }
-    <div>
+    <div class="console-actions">
       <button
         class="save-button"
-        mat-raised-button
-        color="primary"
+        mat-flat-button
         (click)="saveDaysOff()"
       >
         {{ 'company_rules.button' | translate }}
       </button>
     </div>
   </form>
-</div>
+  </div>
+</section>

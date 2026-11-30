@@ -1,5 +1,8 @@
-<div>
-  <br />
+<app-page-header
+  [heading]="'navigation.people' | translate"
+  [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.people' | translate }]"
+/>
+<div class="people-page">
   <ng-container *appPermissionsVisualization="['user']">
     <ng-template #userOnlyAgGrid></ng-template>
   </ng-container>
@@ -15,12 +18,12 @@
           DOM (confirmed via isConnected === false on its host element,
           independent of app-card's animations/[@cardRemove] trigger and
           independent of its ChangeDetectionStrategy). Plain markup with the
-          same card/card-body classes avoids the defect while keeping the
+          shared console-card class avoids the defect while keeping the
           same visual styling.
         -->
-        <div class="card">
-          <div class="card-body">
-            <div *ngIf="preparedUsersData">
+        <div class="console-card people-tab-card">
+          <div class="console-toolbar">
+            <div *ngIf="preparedUsersData" class="people-user-picker">
               <app-single-autocomplete
                 (selectedItemsForParent)="getSelectedValues($event)"
                 [allData]="preparedUsersData"
@@ -29,18 +32,12 @@
               ></app-single-autocomplete>
             </div>
             @if (canImpersonateSelected()) {
-              <div>
-                <button mat-raised-button color="primary" (click)="changeUser()">
-                  {{ 'people.user_list.button' | translate }}
-                </button>
-                &nbsp; &nbsp;
-              </div>
+              <button mat-flat-button (click)="changeUser()">
+                {{ 'people.user_list.button' | translate }}
+              </button>
             }
-            <br />
-            <div>
-              <app-manage-users-aggrid #usersAgGridComp></app-manage-users-aggrid>
-            </div>
           </div>
+          <app-manage-users-aggrid #usersAgGridComp></app-manage-users-aggrid>
         </div>
       </mat-tab>
 

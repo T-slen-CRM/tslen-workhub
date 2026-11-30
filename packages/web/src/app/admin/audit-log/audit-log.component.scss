@@ -1,9 +1,6 @@
 .audit-log-filters {
   display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding-top: 16px;
-  margin-bottom: 12px;
+  gap: 12px;
 
   app-autocomplete {
     display: block;

@@ -3,10 +3,8 @@ import {
   HostBinding,
   OnInit,
   ChangeDetectionStrategy,
-  inject,
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import { ThemePreferenceService } from './services/theme-preference.service';
 
 @Component({
   selector: 'app-root',
@@ -17,8 +15,6 @@ import { ThemePreferenceService } from './services/theme-preference.service';
 })
 export class AppComponent implements OnInit {
   @HostBinding('class') className = '';
-  // Injected here so the saved light/dark/system choice applies on first paint.
-  private readonly themePreference = inject(ThemePreferenceService);
   constructor(private router: Router) {}
 
   ngOnInit() {

@@ -46,11 +46,10 @@
               }
             ],
             "styles": [
-              "@fontsource-variable/inter/index.css",
-              "material-symbols/outlined.css",
+              "@angular/material/prebuilt-themes/indigo-pink.css",
               "src/styles.scss"
             ],
-            "scripts": [],
+            "scripts": ["jquery/dist/jquery.min.js"],
             "extractLicenses": false,
             "aot": false,
             "sourceMap": true,

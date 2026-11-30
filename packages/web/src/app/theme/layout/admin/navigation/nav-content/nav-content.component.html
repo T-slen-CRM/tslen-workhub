@@ -1,0 +1,65 @@
+@if (this.nextConfig['layout'] === 'vertical') {
+<perfect-scrollbar
+  (clickOutside)="navMob()"
+  [excludeBeforeClick]="true"
+  [exclude]="'#mobile-collapse'"
+  id="nav-ps-next"
+  ngClass="next-scroll"
+  [style.max-width]="'300px'"
+  [style.max-height]="'calc(100vh - 60px)'"
+  [usePSClass]="'next'"
+  [disabled]="null"
+>
+  <div class="navbar-content">
+    <ul class="nav pcoded-inner-navbar" (clickOutside)="fireOutClick()">
+      @for (item of navigation; track item) { @if (item.type=='group' &&
+      !item.admin) {
+      <app-nav-group [item]="item"></app-nav-group>
+      } @if (item.type=='group' && item[role]) {
+      <app-nav-group [item]="item"></app-nav-group>
+      } @if (item.type=='collapse') {
+      <app-nav-collapse [item]="item"></app-nav-collapse>
+      } @if (item.type=='item') {
+      <app-nav-item [item]="item"></app-nav-item>
+      } }
+    </ul>
+  </div>
+</perfect-scrollbar>
+} @if (this.nextConfig['layout'] === 'horizontal') {
+<div
+  #navbarWrapper
+  class="navbar-content sidenav-horizontal"
+  id="layout-sidenav"
+>
+  <a
+    href="javascript:"
+    class="sidenav-horizontal-prev"
+    [ngClass]="prevDisabled"
+    (click)="scrollMinus()"
+  ></a>
+  <div class="sidenav-horizontal-wrapper">
+    <!-- add 14-4 viral -->
+    <ul
+      #navbarContent
+      id="side-nav-horizontal"
+      class="nav pcoded-inner-navbar sidenav-inner"
+      (clickOutside)="fireLeave()"
+      (mouseleave)="fireLeave()"
+    >
+      @for (item of navigation; track item) { @if (item.type=='group') {
+      <app-nav-group [item]="item"></app-nav-group>
+      } @if (item.type=='collapse') {
+      <app-nav-collapse [item]="item"></app-nav-collapse>
+      } @if (item.type=='item') {
+      <app-nav-item [item]="item"></app-nav-item>
+      } }
+    </ul>
+  </div>
+  <a
+    href="javascript:"
+    class="sidenav-horizontal-next"
+    [ngClass]="nextDisabled"
+    (click)="scrollPlus()"
+  ></a>
+</div>
+}

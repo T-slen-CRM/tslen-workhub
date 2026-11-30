@@ -1,25 +1,25 @@
 <div class="main-auth-container">
-  <div class="auth-page" id="auth-custom-mat-style">
-    <div class="auth-page__content auth-page__content--wide">
-      <div class="auth-card">
-        <div class="auth-card__inner auth-card__inner--center">
-          <div>
-            <div class="auth-card__body">
+  <div class="auth-wrapper" id="auth-custom-mat-style">
+    <div class="auth-content">
+      <div class="card custom-card">
+        <div class="row align-items-center text-center">
+          <div class="col-md-12">
+            <div class="card-body">
               <div class="main-brand-logo">
                 <img
                   src="../../../../assets/images/tslen/T-SLEN_2.png"
                   width="120"
                   alt=""
-                  class="auth-card__logo"
+                  class="img-fluid mb-4"
                 />
               </div>
               @if(companyId){
-              <h4 class="auth-title">
+              <h4 class="mb-2 f-w-400">
                 {{ pageTraslate['auth_signup.companyUserTitle'] }}
               </h4>
               <ng-container *ngTemplateOutlet="createUser"></ng-container>
               } @else {
-              <h4 class="auth-title">
+              <h4 class="mb-2 f-w-400">
                 {{ pageTraslate['auth_signup.createCompanyUserTitle'] }}
               </h4>
               <ng-container *ngTemplateOutlet="createCompany"></ng-container>
@@ -296,7 +296,7 @@
               <br />
               <p>
                 {{ pageTraslate['auth_signup.links.alreadyHaveCompany'] }}
-                <a [routerLink]="['/auth/login']" class="auth-link">{{
+                <a [routerLink]="['/auth/login']" class="header-style">{{
                   pageTraslate['auth_signup.links.sign']
                 }}</a>
               </p>
@@ -305,7 +305,8 @@
                 <b>support&#64;t-slen.com</b>
               </p>
               @if (message) {
-              <div class="auth-alert" role="alert">
+              <div class="alert alert-danger">
+                <button class="close" data-close="alert"></button>
                 <span>{{ message }}</span>
               </div>
               }

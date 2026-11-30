@@ -1,21 +1,21 @@
-<app-page-header
-  [heading]="'navigation.inventory' | translate"
-  [breadcrumbs]="[{ label: 'navigation.admin_group' | translate }, { label: 'navigation.inventory' | translate }]"
->
-  <a pageActions mat-flat-button [routerLink]="['/admin/inventory-create']">
-    <mat-icon>add</mat-icon>
-    {{ 'inventory.list.add_new' | translate }}
-  </a>
-</app-page-header>
+<div class="upper-panel">
+    <div>
+        <button
+                class="inventory-button"
+                [routerLink]="['/admin/inventory-create']"
 
-<section class="console-card">
-  <div class="ag-grid-full-height">
+                mat-stroked-button
+                color="primary">{{'inventory.list.add_new' | translate}}</button>
+    </div>
+</div>
+
+<div class="ag-grid-full-height inventory-grid-wrapper">
     <app-ag-grid-table [columnDefs]="columnDefs"
                        [rowData]="rowData | async"
                        [components]="components"
                        [sizeColumnsToFit]="true"
-                       [rowHeight]="40"
-                       [headerHeight]="44"
+                       [rowHeight]="43"
+                       [headerHeight]="50"
     ></app-ag-grid-table>
-  </div>
-</section>
+</div>
+

@@ -1,9 +1,4 @@
-<app-page-header
-  [heading]="'navigation.audit_log' | translate"
-  [breadcrumbs]="[{ label: 'navigation.admin_group' | translate }, { label: 'navigation.audit_log' | translate }]"
-/>
-<section class="console-card">
-<div class="console-toolbar audit-log-filters">
+<div class="audit-log-filters">
     <app-autocomplete
             [allData]="userChipData"
             [selectedData]="selectedUserChips"
@@ -23,8 +18,7 @@
     <app-ag-grid-table [columnDefs]="columnDefs"
                        [rowData]="rowData()"
                        [sizeColumnsToFit]="true"
-                       [rowHeight]="40"
-                       [headerHeight]="44"
+                       [rowHeight]="43"
+                       [headerHeight]="50"
     ></app-ag-grid-table>
 </div>
-</section>

@@ -9,7 +9,6 @@ import {CurrentUser} from "@tslen-workhub/shared";
 class AuthDataParams implements Partial<CurrentUser> {
 
     companyId: number;
-    company: string;
     firstName: string;
     lastName: string;
     id: number;
@@ -24,7 +23,6 @@ class AuthDataParams implements Partial<CurrentUser> {
             ({  firstName: this.firstName,
                 lastName: this.lastName,
                 companyId: this.companyId,
-                company: this.company,
                 id: this.id,
                 role: this.role,
                 avatar: this.avatar,

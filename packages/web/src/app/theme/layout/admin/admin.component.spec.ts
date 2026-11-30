@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { Location } from '@angular/common';
+import { ChildrenOutletContexts, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { signal, WritableSignal } from '@angular/core';
 import { AdminComponent } from './admin.component';
 import { IncomingCallInvite, LiveKitWebSocketService } from '../../../pages/live-kit/live-kitWebSocket.service';
 import { LiveChatService } from '../../../tslen-components/live-chat/live-chat.service';
-import { AuthenticationService } from '../../../services/auth.service';
-import { NavBadgesService } from '../../../shell/nav-badges.service';
 
 describe('AdminComponent incoming calls', () => {
   let component: AdminComponent;
@@ -32,16 +32,14 @@ describe('AdminComponent incoming calls', () => {
     liveChatService = jasmine.createSpyObj('LiveChatService', ['getActiveCallData', 'setActiveCallData']);
 
     TestBed.configureTestingModule({
-      providers: [
-        { provide: LiveChatService, useValue: liveChatService },
-        // The shell's own dependencies (#22); not under test here.
-        { provide: AuthenticationService, useValue: { authDataSignal: signal({ id: 7, role: 'user' }) } },
-        { provide: NavBadgesService, useValue: { load: () => undefined, badges: signal({}) } },
-      ],
+      providers: [{ provide: LiveChatService, useValue: liveChatService }],
     });
     // AdminComponent is a non-standalone shell with a heavy template; only its
     // call-handling logic is under test, so build the class directly.
     component = TestBed.runInInjectionContext(() => new AdminComponent(
+      { path: () => '', _baseHref: '' } as unknown as Location,
+      {} as ChildrenOutletContexts,
+      {} as Router,
       { open: dialogOpenSpy } as unknown as MatDialog,
       liveKit as unknown as LiveKitWebSocketService,
     ));

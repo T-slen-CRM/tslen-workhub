@@ -1,21 +1,29 @@
 import {
   Component,
-  computed,
   inject,
+  OnInit,
   Signal,
   ChangeDetectionStrategy,
   effect,
 } from '@angular/core';
+import { NextConfig } from '../../../app-config';
+import { Location } from '@angular/common';
+import {
+  animate,
+  animateChild,
+  group,
+  query,
+  style,
+  transition,
+  trigger,
+} from '@angular/animations';
+import { ChildrenOutletContexts, Router } from '@angular/router';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { IncomingCallInvite, LiveKitWebSocketService } from '../../../pages/live-kit/live-kitWebSocket.service';
 import { IncomingCallComponent } from '../../../components/incoming-call/incoming-call.componet';
 import { ActiveCallData, LiveChatService } from '../../../tslen-components/live-chat/live-chat.service';
 import { LoaderService } from '../../../services/loader.service';
 import { ActiveMeetingCallService } from '../../../pages/live-kit/active-meeting-call.service';
-import { AuthenticationService } from '../../../services/auth.service';
-import { ShellStateService } from '../../../shell/shell-state.service';
-import { visibleNavGroups } from '../../../shell/shell-navigation';
-import { NavBadgesService } from '../../../shell/nav-badges.service';
 
 /** Dialog result when the invite stopped ringing elsewhere: nothing is sent back to the server. */
 const ENDED_ELSEWHERE = 'ended-elsewhere';
@@ -26,20 +34,44 @@ const INCOMING_RING_TIMEOUT_MS = 60_000;
   selector: 'app-admin',
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.scss'],
+  animations: [
+    trigger('routeAnimations', [
+      transition('* => *', [
+        style({ position: 'relative' }),
+        query(
+          ':enter, :leave',
+          [
+            style({
+              position: 'absolute',
+              top: 60,
+              left: 0,
+              width: '100%',
+            }),
+          ],
+          { optional: true },
+        ),
+        query(':enter', [style({ left: '100%' })], { optional: true }),
+        query(':leave', animateChild(), { optional: true }),
+        group([
+          query(':leave', [animate('0.3s', style({ left: '-100%' }))], {
+            optional: true,
+          }),
+          query(':enter', [animate('0.3s', style({ left: '0%' }))], {
+            optional: true,
+          }),
+        ]),
+        query(':enter', animateChild(), { optional: true }),
+      ]),
+    ]),
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-/**
- * The app shell (ADR 0003): full-width top bar over a sidenav that collapses
- * to an icon rail on wide screens and becomes a slide-over drawer below
- * 960px. Also hosts the app-wide call overlays.
- */
-export class AdminComponent {
-  protected readonly shell = inject(ShellStateService);
-  private readonly caller = inject(AuthenticationService).authDataSignal;
-  readonly navGroups = computed(() => visibleNavGroups(this.caller().role));
-  protected readonly navBadges = inject(NavBadgesService);
-
+export class AdminComponent implements OnInit {
+  public nextConfig: any;
+  public navCollapsed: boolean;
+  public navCollapsedMob: boolean;
+  public windowWidth: number;
   private dialogRef?: MatDialogRef<IncomingCallComponent, boolean | typeof ENDED_ELSEWHERE>;
   private ringingInviteId?: string;
   private liveChatService: LiveChatService = inject(LiveChatService);
@@ -52,10 +84,32 @@ export class AdminComponent {
   public callMinimized = true;
 
   constructor(
+    private location: Location,
+    private contexts: ChildrenOutletContexts,
+    private router: Router,
     private dialog: MatDialog,
     private liveKitWebSocketService: LiveKitWebSocketService,
   ) {
-    this.navBadges.load(this.caller().role);
+    this.nextConfig = NextConfig.config;
+    let currentURL = this.location.path();
+    const baseHerf = this.location['_baseHref'];
+    if (baseHerf) {
+      currentURL = baseHerf + this.location.path();
+    }
+
+    this.windowWidth = window.innerWidth;
+
+    if (
+      currentURL === baseHerf + '/layout/collapse-menu' ||
+      currentURL === baseHerf + '/layout/box' ||
+      (this.windowWidth >= 992 && this.windowWidth <= 1024)
+    ) {
+      this.nextConfig.collapseMenu = true;
+    }
+
+    this.navCollapsed =
+      this.windowWidth >= 992 ? this.nextConfig.collapseMenu : false;
+    this.navCollapsedMob = false;
     // Listen for incoming calls
     this.liveKitWebSocketService.incomingCall$.subscribe((data) => {
       this.handleIncomingCall(data);
@@ -67,6 +121,44 @@ export class AdminComponent {
         this.dialogRef.close(ENDED_ELSEWHERE);
       }
     });
+  }
+
+  ngOnInit() {
+    if (this.windowWidth < 992) {
+      this.nextConfig.layout = 'vertical';
+      setTimeout(() => {
+        document
+          .querySelector('.pcoded-navbar')
+          .classList.add('menupos-static');
+        (
+          document.querySelector('#nav-ps-next') as HTMLElement
+        ).style.maxHeight = '100%'; // 100% amit
+      }, 500);
+    }
+  }
+
+  navMobClick() {
+    if (this.windowWidth < 992) {
+      if (
+        this.navCollapsedMob &&
+        !document
+          .querySelector('app-navigation.pcoded-navbar')
+          .classList.contains('mob-open')
+      ) {
+        this.navCollapsedMob = !this.navCollapsedMob;
+        setTimeout(() => {
+          this.navCollapsedMob = !this.navCollapsedMob;
+        }, 100);
+      } else {
+        this.navCollapsedMob = !this.navCollapsedMob;
+      }
+    }
+  }
+
+  getState(_outlet) {
+    return this.contexts.getContext('primary')?.route?.snapshot?.data?.[
+      'animation'
+    ];
   }
 
   handleIncomingCall(data: IncomingCallInvite) {

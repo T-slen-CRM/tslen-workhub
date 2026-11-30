@@ -7,7 +7,7 @@ import {InventoryCreateComponent} from './inventory/inventory-create/inventory-c
 import {InventoryUpdateComponent} from './inventory/inventory-update/inventory-update.component';
 import {RoleGuard} from '../guards/role.guard';
 
-export const ADMIN_ROUTES: Routes = [
+const routes: Routes = [
   {
     path: '',
     children: [
@@ -15,10 +15,10 @@ export const ADMIN_ROUTES: Routes = [
         //   path: 'manage-users', component: ManageUsersComponent, data: { animation: 'ManageUsersComponent'}
         // },
         {
-          path: 'manage-user-update/:id', component: ManageUserUpdateComponent, data: { animation: 'ManageUserUpdateComponent' }
+          path: 'manage-user-update/:id', component: ManageUserUpdateComponent, data: { animation: 'ManageUserUpdateComponent'}
         },
         {
-          path: 'pending', component: PendingComponent, data: { animation: 'PendingComponent' }
+          path: 'pending', component: PendingComponent, data: { animation: 'PendingComponent'}
         },
         {
             path: 'company-rules',
@@ -27,17 +27,17 @@ export const ADMIN_ROUTES: Routes = [
         {
             path: 'inventory',
             component: InventoryComponent,
-            data: { animation: 'InventoryComponent' }
+            data: { animation: 'InventoryComponent'}
         },
         {
             path: 'inventory-create',
             component: InventoryCreateComponent,
-            data: { animation: 'InventoryCreateComponent' }
+            data: { animation: 'InventoryCreateComponent'}
         },
         {
             path: 'inventory-update/:id',
             component: InventoryUpdateComponent,
-            data: { animation: 'InventoryUpdateComponent' }
+            data: { animation: 'InventoryUpdateComponent'}
         },
         {
             path: 'audit-log',
@@ -50,7 +50,7 @@ export const ADMIN_ROUTES: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forChild(ADMIN_ROUTES)],
+  imports: [RouterModule.forChild(routes)],
   exports: [RouterModule]
 })
 export class AdminRoutingModule { }

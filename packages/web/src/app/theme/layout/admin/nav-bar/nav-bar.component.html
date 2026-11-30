@@ -1,0 +1,89 @@
+@if (this.nextConfig.layout === 'horizontal' && this.nextConfig.subLayout ===
+'horizontal-2') {
+<div class="container">
+  <ng-container *ngTemplateOutlet="mainHeader"></ng-container>
+</div>
+} @else {
+<div class="m-header custom-logo-header">
+  @if (windowWidth < 992) {
+  <a
+    href="javascript:"
+    class="mobile-menu"
+    id="mobile-collapse"
+    (click)="navCollapse()"
+    ><span></span
+  ></a>
+  }
+  <a [routerLink]="['/pages/main-wall']" class="b-brand">
+    @if (!this.isDarkTheme) {
+    <div>
+      @if (this.nextConfig.navBrandColor !== 'brand-default' ||
+      this.nextConfig.headerBackColor !== 'header-default') {
+      <img
+        src="../../../../../assets/images/tslen/T-SLEN_2.png"
+        class="brand-img"
+      />
+      }
+    </div>
+    }
+  </a>
+  <a
+    class="mob-toggler"
+    [ngClass]="{ on: this.menuClass }"
+    href="javascript:"
+    (click)="toggleMobOption()"
+    ><i class="feather icon-more-vertical"></i
+  ></a>
+</div>
+<div class="collapse navbar-collapse" [style.display]="this.collapseStyle">
+  <app-nav-right
+    class="ml-auto"
+    [firstName]="firstName"
+    [lastName]="lastName"
+    [userAvatar]="userAvatar"
+    [userId]="userId"
+  ></app-nav-right>
+</div>
+}
+<ng-template #mainHeader>
+  <div class="m-header custom-logo-header">
+    @if (windowWidth < 992) {
+    <a
+      href="javascript:"
+      class="mobile-menu"
+      id="mobile-collapse"
+      (click)="navCollapse()"
+      ><span></span
+    ></a>
+    }
+    <a [routerLink]="['/pages/main-wall']" class="b-brand">
+      @if (!this.isDarkTheme) {
+      <div>
+        @if (this.nextConfig.navBrandColor !== 'brand-default' ||
+        this.nextConfig.headerBackColor !== 'header-default') {
+        <img
+          src="../../../../../assets/images/tslen/T-SLEN_2.png"
+          class="brand-img"
+        />
+        }
+      </div>
+      }
+    </a>
+    <a
+      class="mob-toggler"
+      [ngClass]="{ on: this.menuClass }"
+      href="javascript:"
+      (click)="toggleMobOption()"
+      ><i class="feather icon-more-vertical"></i
+    ></a>
+  </div>
+  <div class="collapse navbar-collapse" [style.display]="this.collapseStyle">
+    <app-nav-right
+      class="ml-auto"
+      [firstName]="firstName"
+      [lastName]="lastName"
+      [userAvatar]="userAvatar"
+      [userId]="userId"
+    ></app-nav-right>
+  </div>
+</ng-template>

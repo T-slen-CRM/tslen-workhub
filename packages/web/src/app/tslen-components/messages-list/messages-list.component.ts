@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-messages-list',
@@ -8,5 +8,5 @@ import { Component, ChangeDetectionStrategy, input } from '@angular/core';
   styleUrls: ['./messages-list.component.scss'],
 })
 export class MessagesListComponent {
-  readonly messages = input<string[]>([]);
+  @Input() messages: string[];
 }

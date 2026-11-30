@@ -1,6 +1,8 @@
-<section class="console-card loading-div">
-  <div class="console-card__body">
-  <h2 class="console-card__title">{{ 'notification_form.title' | translate }}</h2>
+<app-card
+  [hidHeader]="false"
+  [logoLoading]="loading"
+  [cardTitle]="'notification_form.title' | translate"
+>
   <div>
     <form [formGroup]="form">
       <div>
@@ -42,9 +44,8 @@
         >
           {{ 'notification_form.submit' | translate }}
         </button>
+        &nbsp; &nbsp;
       </div>
     </form>
   </div>
-  </div>
-  <app-loading-logo [isLoading]="loading" />
-</section>
+</app-card>

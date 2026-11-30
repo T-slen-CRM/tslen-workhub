@@ -5,6 +5,7 @@ import {ResetPasswordComponent} from "./reset-password/reset-password.component"
 import {AuthSigninComponent} from "./auth-signin/auth-signin.component";
 import {AuthSignupComponent} from "./auth-signup/auth-signup.component";
 import {AuthResetPasswordComponent} from "./auth-reset-password/auth-reset-password.component";
+import {AuthChangePasswordComponent} from "./auth-change-password/auth-change-password.component";
 
 const routes: Routes = [
   {
@@ -25,6 +26,8 @@ const routes: Routes = [
       {
         path: 'reset', component: ResetPasswordComponent
       },
+      {
+        path: 'change-password', component: AuthChangePasswordComponent}
     ]
   }
 ];

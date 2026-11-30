@@ -1,19 +1,23 @@
 @use "sass:color";
 
-// ag-Grid no longer loads any precompiled theme CSS: every grid goes through
-// app-ag-grid-table, which applies the Theming API theme built from the
-// Material tokens (components/ag-grid-table/app-grid-theme.ts, ADR 0003).
+// ag-grid v32 moved its precompiled themes from dist/styles/ to styles/,
+// dropped the separate ag-theme-alpine-dark.css file (dark mode works
+// differently in the new Theming API), and ag-theme-alpine/alpine-dark
+// were never actually referenced by any component in this app (only
+// ag-theme-material is, in manage-users-aggrid, pending-aggrid, and
+// ag-grid-table). The material theme CSS itself is imported once, by
+// scss/ag-custom/_ag-custom.scss (pulled in below via scss/style) -
+// removed the redundant duplicate that used to live here.
 /* You can add global styles to this file, and also import other style files */
 
-// Order matters: theme tokens and base styles first, then third-party CSS,
-// then our overrides of it, then the console building blocks.
-@use "src/app/theme/m3-theme";
-@use "src/app/shell/reboot";
-@use "angular-calendar/css/angular-calendar.css" as angular-calendar-css;
-@use "flatpickr/dist/flatpickr.css";
+/* SCSS */
+@use "src/app/theme/custom-dark-theme.scss";
 @use "scss/angular-calendar/angular-calendar.scss";
 @use "scss/style";
-@use "src/app/shell/console";
+@use "@angular/material/prebuilt-themes/indigo-pink.css";
+/* angular-cli file: src/styles.css */
+@use "angular-calendar/css/angular-calendar.css" as angular-calendar-css;
+@use "flatpickr/dist/flatpickr.css";
 
 // Google Meet-style design tokens for the call UI (pre-join-lobby,
 // meeting-room, the legacy call.component, and the call-request dialogs).
@@ -54,14 +58,14 @@
   --meet-accept-green: #34a853;
 
   /* Accent (Join button, links) */
-  --meet-accent: var(--mat-sys-primary);
-  --meet-accent-fg: var(--mat-sys-on-primary);
+  --meet-accent: #0b57d0;
+  --meet-accent-fg: #ffffff;
 }
 
 $auth-text-color: color.adjust(#7a7d87, $lightness: -10%, $space: hsl);
 html, body { height: 100%; }
 body { margin: 0;
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Google Sans', sans-serif;
   font-weight: normal;
   font-style: normal;}
 //body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

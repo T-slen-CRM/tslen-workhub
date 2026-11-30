@@ -1,13 +1,5 @@
-<app-page-header
-  [heading]="'inventory.page.edit' | translate"
-  [breadcrumbs]="[
-    { label: 'navigation.admin_group' | translate },
-    { label: 'navigation.inventory' | translate, link: '/admin/inventory' },
-    { label: 'inventory.page.edit' | translate }
-  ]"
-/>
-<section class="console-card">
-<div class="console-card__body main-inventory">
+<div class="main-inventory">
+  <br />
   <form [formGroup]="form">
     <div>
       <mat-form-field class="mat-text-field" appearance="outline">
@@ -193,4 +185,3 @@
     }
   </div>
 </div>
-</section>

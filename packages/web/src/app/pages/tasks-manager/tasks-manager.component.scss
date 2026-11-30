@@ -1,3 +1,4 @@
+@use "sass:color";
 
 .main-container{
   display: flex;
@@ -21,14 +22,19 @@
   width: 200px;
   height: 200px;
   margin: 10px;
-  // Tokens follow light/dark; replaces the old hard-coded light/navy pair.
-  background-color: var(--mat-sys-surface-container);
-  color: var(--mat-sys-on-surface-variant);
-  border: 1px dashed var(--mat-sys-outline-variant);
+  background-color: #f4f5fa;
   &:hover{
     cursor: pointer;
-    background-color: var(--mat-sys-surface-container-high);
+    background-color: color.adjust(#f4f5fa, $lightness: -2%, $space: hsl);
   }
+  &.dark-mode{
+    background-color: color.adjust(#122442, $lightness: -2%, $space: hsl);
+    &:hover{
+      cursor: pointer;
+      background-color: #122442;
+    }
+  }
+
 }
 
 .mat-item-card-wrapper{

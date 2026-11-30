@@ -1,42 +1,51 @@
-// Colours come from the Material 3 tokens (ADR 0003), so the chat follows
-// light/dark like the rest of the app; it used to be a fixed light panel.
 .chat-container {
   width: 100%;
+  //max-width: 600px;
+  //margin: 20px auto;
+  //border: 1px solid #ccc;
+  //border-radius: 8px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   height: 80vh; /* Adjust as needed */
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
+  background-color: #f9f9f9;
+  font-family: Arial, sans-serif;
+}
+
+h2 {
+  text-align: center;
+  padding: 10px;
+  margin: 0;
+  background-color: #007bff;
+  color: white;
 }
 
 .status-bar {
-  background-color: var(--mat-sys-surface-container);
+  background-color: #e0e0e0;
   padding: 8px 15px;
-  font: var(--mat-sys-body-small);
+  font-size: 0.9em;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  border-bottom: 1px solid #ddd;
 }
 
 .status-bar .connected {
-  color: var(--meet-accept-green);
-  font-weight: 600;
+  color: green;
+  font-weight: bold;
 }
 
 .status-bar .disconnected {
-  color: var(--mat-sys-error);
-  font-weight: 600;
+  color: red;
+  font-weight: bold;
 }
 
 .error-message {
-  background-color: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  background-color: #ffe0e0;
+  color: #d32f2f;
   padding: 10px 15px;
-  font: var(--mat-sys-body-small);
+  border-bottom: 1px solid #f00;
+  font-size: 0.9em;
   text-align: center;
 }
 
@@ -52,65 +61,60 @@
 .message-bubble {
   max-width: 80%;
   padding: 8px 12px;
-  border-radius: 16px;
+  border-radius: 15px;
   word-wrap: break-word;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
 }
 
 .message-bubble .message-header {
-  font: var(--mat-sys-label-small);
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75em;
+  color: #666;
   margin-bottom: 2px;
   display: flex;
   justify-content: space-between;
-  gap: 8px;
 }
 
 .message-bubble .sender-id {
-  font-weight: 600;
+  font-weight: bold;
+  color: #333;
 }
 
 .message-bubble .timestamp {
-  opacity: 0.8;
+  font-size: 0.7em;
+  color: #999;
 }
 
 .message-bubble.my-message {
-  align-self: flex-end;
-  background-color: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  border-bottom-right-radius: 4px;
+  align-self: flex-end; /* Align to the right for "my" messages */
+  background-color: #dcf8c6; /* Light green for "my" messages */
+  border-bottom-right-radius: 2px;
 }
 
 .message-bubble:not(.my-message) {
-  align-self: flex-start;
-  background-color: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-  border-bottom-left-radius: 4px;
+  align-self: flex-start; /* Align to the left for others' messages */
+  background-color: #e6e6e6; /* Light gray for others' messages */
+  border-bottom-left-radius: 2px;
 }
 
 .chat-input-area {
-  padding: 12px;
-  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding: 15px;
+  border-top: 1px solid #ddd;
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: var(--mat-sys-surface-container-low);
+  background-color: #f0f0f0;
 }
 
 .chat-input-area input {
   flex-grow: 1;
-  padding: 10px 14px;
-  border: 1px solid var(--mat-sys-outline);
+  padding: 10px;
+  border: 1px solid #ccc;
   border-radius: 20px;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  font-size: 1em;
   outline: none;
-
-  &:focus-visible {
-    border-color: var(--mat-sys-primary);
-  }
 }
 
 .chat-input-area button:disabled {
+  background-color: #cccccc;
   cursor: not-allowed;
 }

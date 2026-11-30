@@ -9,7 +9,6 @@ import { ToastrService } from 'ngx-toastr';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { UnsubscribeOnDestroyAdapter } from '../../../helpers/UnsubscribeOnDestroyAdapter';
 
-import { PageHeaderComponent } from '../../../shell/page-header/page-header.component';
 import { ComponentsModule } from '../../../components/components.module';
 import { DateTimeInputComponent } from '../../../feature/date-time-input/date-time-input.component';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,7 +26,6 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-inventory-update',
   imports: [
-    PageHeaderComponent,
     MatIconModule,
     ComponentsModule,
     DateTimeInputComponent,

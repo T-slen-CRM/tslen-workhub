@@ -29,7 +29,6 @@ type AnySpy = jest.Mock & {
     returnValues: (...values: unknown[]) => AnySpy;
     resolveTo: (value: unknown) => AnySpy;
     rejectWith: (error: unknown) => AnySpy;
-    throwError: (error: unknown) => AnySpy;
     stub: () => AnySpy;
   };
   calls: {
@@ -60,10 +59,6 @@ function attachSpyApi (fn: jest.Mock, original?: (...args: any[]) => any): AnySp
     },
     resolveTo: (value) => { spy.mockImplementation(() => Promise.resolve(value)); return spy; },
     rejectWith: (error) => { spy.mockImplementation(() => Promise.reject(error)); return spy; },
-    throwError: (error) => {
-      spy.mockImplementation(() => { throw typeof error === 'string' ? new Error(error) : error; });
-      return spy;
-    },
     stub: () => { spy.mockImplementation(() => undefined); return spy; },
   };
   spy.calls = {

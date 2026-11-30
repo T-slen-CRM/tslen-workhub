@@ -1,32 +1,27 @@
 <div id="notifications">
-  <button
-    mat-icon-button
-    type="button"
-    class="notification-bell__trigger"
-    [matMenuTriggerFor]="menu"
-    [attr.aria-label]="'menu.notifications.title' | translate"
-  >
-    <mat-icon
+  <a href="javascript:">
+    <i
+      class="icon feather icon-bell to-fix-jump-mat-badge"
       [matBadge]="unreadNotiCount"
       [matBadgeHidden]="!unreadNotiCount"
+      matBadgeColor="accent"
       matBadgeSize="small"
-      aria-hidden="false"
-      >notifications</mat-icon
-    >
-  </button>
+      [matMenuTriggerFor]="menu"
+    ></i>
+  </a>
   <div>
     <mat-menu #menu="matMenu" backdropClass="noti-mat-menu">
-      <div class="noti-head-mat-menu" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-        <h2 class="noti-head-title">
+      <div class="noti-head-mat-menu">
+        <h6 class="d-inline-block m-b-0">
           {{ 'menu.notifications.title' | translate }}
-        </h2>
-        <div class="noti-head-actions">
-          <button mat-button type="button" (click)="markAsRead()">{{
+        </h6>
+        <div class="float-right">
+          <a href="javascript:" class="m-r-10" (click)="markAsRead()">{{
             'menu.notifications.link.mark_read' | translate
-          }}</button>
-          <button mat-button type="button" (click)="clearAll()">{{
+          }}</a>
+          <a href="javascript:" class="m-r-10" (click)="clearAll()">{{
             'menu.notifications.link.clear_all' | translate
-          }}</button>
+          }}</a>
         </div>
       </div>
       @for (notification of notifications; track notification) {
@@ -40,7 +35,8 @@
           <div class="notification-body">
             <span class="notification-title">
               <strong>{{ notification.title }}</strong>
-              <span class="notification-time">{{ notification.time }}</span>
+              &nbsp;
+              <span class="text-muted">{{ notification.time }}</span>
             </span>
             <span class="noti-message">{{ notification.message }}</span>
           </div>

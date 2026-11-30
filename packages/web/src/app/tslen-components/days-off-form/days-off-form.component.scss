@@ -23,14 +23,10 @@
     }
 
   }
-  // On narrow screens the fields stack; keep them a usable width (they
-  // used to shrink to 50px, leaving only a sliver of each input).
   @media (max-width: 768px){
-    flex-direction: column;
-    align-items: stretch;
+  flex-direction: column;
     .days-off-item{
-      width: 100%;
-      max-width: 240px;
+      width: 50px;
     }
   }
 }

@@ -16,6 +16,8 @@ export class PendingAggridComponent implements OnInit {
   defaultColDef;
   rowSelection;
   incomingRows: any;
+  gridApi;
+  gridColumnApi;
   getSelectedRows;
   rowData: any = [];
   components = {
@@ -43,6 +45,11 @@ export class PendingAggridComponent implements OnInit {
       '/events-by-user/pending',
     );
     this.translateService.onLangChange.subscribe(() => this.loadTranslations());
+  }
+  onGridReady(params) {
+    this.gridApi = params.api;
+    this.gridColumnApi = params.columnApi;
+    this.gridApi.sizeColumnsToFit();
   }
   loadTranslations() {
     this.translateService

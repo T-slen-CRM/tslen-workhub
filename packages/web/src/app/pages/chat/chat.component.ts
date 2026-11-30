@@ -1,4 +1,3 @@
-import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import {
   Component,
   OnInit,
@@ -31,16 +30,13 @@ interface DisplayMessage extends Omit<ChatMessage, 'timestamp'> {
   templateUrl: './chat.component.html',
   styleUrls: ['./chat.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
-    PageHeaderComponent,FormsModule, DatePipe, TranslateModule, MatButtonModule, MatIconModule],
+  imports: [FormsModule, DatePipe, TranslateModule, MatButtonModule, MatIconModule],
 })
 export class ChatComponent implements OnInit, OnDestroy {
   messages: DisplayMessage[] = [];
   newMessageContent = '';
   peerId = input<number>(null); // The other participant of this Direct chat
   localUserId = input<number>(null); // The logged-in user, to tell own messages apart
-  /** True when shown inside another page (T-slen Meet's live chat), so no page header. */
-  embedded = input(false);
   senderName = input<string>(''); // Display name of the other participant, for notifications
   isConnected = false;
   errorMessage = '';

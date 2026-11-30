@@ -1,7 +1,3 @@
-<app-page-header
-  [heading]="taskProject?.name || ('navigation.task_list' | translate)"
-  [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.tasks_manager' | translate, link: '/pages/tasks-manager' }, { label: taskProject?.name || ('navigation.task_list' | translate) }]"
-/>
 <div cdkDropListGroup class="list-drop-group">
   @if (isLoadingProject()) {
   <div class="loading-div">

@@ -1,15 +1,13 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { IProgressInfo } from './interface/progressbar';
-
-/** Per-file upload progress (Material progress bars; no longer Bootstrap's). */
 @Component({
   selector: 'app-progressbar-bootstrap',
-  imports: [MatProgressBarModule],
+  imports: [CommonModule],
   templateUrl: './progressbar-bootstrap.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./progressbar-bootstrap.component.scss'],
 })
 export class ProgressbarBootstrapComponent {
-  readonly progressInfos = input<IProgressInfo[]>([]);
+  @Input() progressInfos: IProgressInfo[];
 }

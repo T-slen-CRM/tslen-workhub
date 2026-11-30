@@ -78,11 +78,6 @@
     }
   },
   "navigation": {
-    "chat": "Chat",
-    "work": "Trabajo",
-    "admin_group": "Administración",
-    "inventory": "Inventario",
-    "audit_log": "Registro de auditoría",
     "name": "Navegación",
     "main_wall": "Muro principal",
     "personal_schedule": "Horario personal",
@@ -427,7 +422,6 @@
     }
   },
     "inventory": {
-      "page": {"create": "Nuevo elemento de inventario", "edit": "Editar elemento de inventario"},
         "list": {
             "add_new": "Añadir nuevo",
             "column_id": "ID",
@@ -622,19 +616,5 @@
     },
     "common_schedule": {
         "name_column": "Nombre"
-    },
-  "shell": {
-    "skip_to_content": "Saltar al contenido",
-    "toggle_nav": "Mostrar u ocultar la navegación",
-    "home": "Inicio de Workhub",
-    "company": "Empresa",
-    "platform": "Plataforma",
-    "account": "Cuenta",
-    "theme": "Tema",
-    "theme_light": "Claro",
-    "theme_dark": "Oscuro",
-    "theme_system": "Sistema",
-    "language": "Idioma",
-    "main_nav": "Navegación principal"
-  }
+    }
 }

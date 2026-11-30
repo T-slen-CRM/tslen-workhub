@@ -1,0 +1,50 @@
+<ng-container>
+  <ng-container>
+    <div class="page-header">
+      <div class="page-block">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <div class="page-header-title">
+              <ng-container>
+                <h5 class="m-b-10">
+                  {{ mainHeader }}
+                </h5>
+              </ng-container>
+            </div>
+            <ul class="breadcrumb">
+              <li class="breadcrumb-item">
+                <a
+                  [routerLink]="['/pages/main-wall']"
+                  class="header-link-router"
+                  ><i class="feather icon-home"></i
+                ></a>
+              </li>
+              @for (route of headerRoutes; track route) {
+              <!--                <li class="breadcrumb-item" *ngIf="breadcrumb.url !== false"><a [routerLink]="breadcrumb.url">{{breadcrumb.title}}</a></li>-->
+              @if (route.type !== 'last' && route.params) {
+              <li class="breadcrumb-item">
+                <a
+                  style="color: royalblue"
+                  [routerLink]="[route.url]"
+                  [queryParams]="route.params"
+                  >{{ route.value }}</a
+                >
+              </li>
+              } @if (route.type !== 'last' && !route.params) {
+              <li class="breadcrumb-item">
+                <a style="color: royalblue" [routerLink]="[route.url]">{{
+                  route.value
+                }}</a>
+              </li>
+              } @if (route.type === 'last') {
+              <li class="breadcrumb-item">
+                <i>{{ route.value }}</i>
+              </li>
+              } }
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</ng-container>

@@ -15,20 +15,12 @@
   <!-- Favicon icon -->
   <script src="https://kit.fontawesome.com/d819d29616.js" crossorigin="anonymous"></script>
   <link rel="icon" type="image/x-icon" href="./assets/favicon.ico">
-  <!-- Apply the saved theme before first paint, so choosing dark doesn't
-       flash light on every load. Mirrors ThemePreferenceService (same key,
-       same default); that service takes over once Angular boots. -->
-  <script>
-    (function () {
-      var pref = 'system';
-      try { pref = localStorage.getItem('workhub.theme-preference'); } catch (e) {}
-      if (pref !== 'light' && pref !== 'dark' && pref !== 'system') { pref = 'system'; }
-      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-      var scheme = dark ? 'dark' : 'light';
-      document.documentElement.style.colorScheme = scheme;
-      document.documentElement.setAttribute('data-color-scheme', scheme);
-    })();
-  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="assets/fonts/googleSans/stylesheet.css" rel ="stylesheet" type="text/css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
 </head>
 <body>

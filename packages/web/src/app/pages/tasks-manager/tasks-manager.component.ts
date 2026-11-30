@@ -1,4 +1,3 @@
-import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
 import {
   Component,
   OnDestroy,
@@ -10,6 +9,7 @@ import { lastValueFrom, map, Observable, of, Subject, takeUntil } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
 import { DataService } from '../../services/data.service';
 import { MatDialog } from '@angular/material/dialog';
+import { ThemeService } from '../../services/theme.service';
 import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,7 +32,6 @@ import { TranslateModule } from '@ngx-translate/core';
 @Component({
   selector: 'app-tasks-manager',
   imports: [
-    PageHeaderComponent,
     CommonModule,
     ReactiveFormsModule,
     MatCardModule,
@@ -50,6 +49,7 @@ import { TranslateModule } from '@ngx-translate/core';
 export class TasksManagerComponent implements OnInit, OnDestroy {
   private readonly destroy$: Subject<void>;
   public initLoading: boolean;
+  public isDarkMode: boolean;
   public taskProjects$: Observable<ITaskProject[]>;
   private taskProjectDump: ITaskProject[];
   // private subscription: Subscription;
@@ -57,6 +57,7 @@ export class TasksManagerComponent implements OnInit, OnDestroy {
   constructor(
     private dataService: DataService,
     public dialog: MatDialog,
+    private themeService: ThemeService,
     private router: Router,
     private matTableService: MatTableService,
   ) {
@@ -69,6 +70,11 @@ export class TasksManagerComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.themeService.isDarkTheme
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((mode) => {
+        this.isDarkMode = !!mode;
+      });
     this.initLoading = true;
     this.taskProjects$ = this.dataService
       .getObservableData('/task-project')

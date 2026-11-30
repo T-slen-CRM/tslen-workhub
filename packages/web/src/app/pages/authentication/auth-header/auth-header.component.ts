@@ -1,4 +1,9 @@
-import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 @Component({
   selector: 'app-auth-header',
@@ -8,8 +13,8 @@ import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core
   standalone: false,
 })
 export class AuthHeaderComponent implements OnInit {
-  readonly signTitle = input<string>();
-  readonly signRouterLink = input<string[]>();
+  @Input() signTitle: string;
+  @Input() signRouterLink: string[];
 
   constructor() {}
 

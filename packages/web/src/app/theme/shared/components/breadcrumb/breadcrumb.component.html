@@ -1,0 +1,48 @@
+@if (this.navigationList) { @for (breadcrumb of navigationList; track
+breadcrumb; let last = $last) { @if (last && breadcrumb.breadcrumbs !== false) {
+<div class="page-header">
+  <div class="page-block">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <div class="page-header-title">
+          @for (breadcrumb of navigationList; track breadcrumb; let last =
+          $last) { @if (last) {
+          <h5 class="m-b-10">{{ breadcrumb.title | translate }}</h5>
+          } }
+        </div>
+        <ul class="breadcrumb">
+          <li class="breadcrumb-item">
+            @if (type === 'theme2') {
+            <a
+              [routerLink]="['/pages/main-wall']"
+              class="custom-header-items"
+              ><i class="feather icon-home"></i
+            ></a>
+            } @if (type === 'theme1') {
+            <a
+              [routerLink]="['/pages/main-wall']"
+              class="custom-header-items"
+              >Home</a
+            >
+            }
+          </li>
+          @for (breadcrumb of navigationList; track breadcrumb) { @if
+          (breadcrumb.url !== false) {
+          <li class="breadcrumb-item">
+            <a [routerLink]="breadcrumb.url" class="custom-header-items">{{
+              breadcrumb.title | translate
+            }}</a>
+          </li>
+          } @if (breadcrumb.url === false) {
+          <li class="breadcrumb-item">
+            <a href="javascript:" class="custom-header-items">{{
+              breadcrumb.title | translate
+            }}</a>
+          </li>
+          } }
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+} } }

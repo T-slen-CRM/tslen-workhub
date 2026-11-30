@@ -17,7 +17,6 @@
   @if (localUserData() && selectedChatId()?.id && localUserData().id !==
   selectedChatId()?.id) {
   <app-chat
-    [embedded]="true"
     [peerId]="selectedChatId().id"
     [localUserId]="localUserData().id"
     [senderName]="

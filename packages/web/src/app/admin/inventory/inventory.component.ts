@@ -5,8 +5,6 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { PageHeaderComponent } from '../../shell/page-header/page-header.component';
-import { MatIconModule } from '@angular/material/icon';
 import { ComponentsModule } from '../../components/components.module';
 import { MatButtonModule } from '@angular/material/button';
 import { IInventory } from './interfaces/inventory';
@@ -22,8 +20,6 @@ import { LanguageService } from '../../language/language.service';
 @Component({
   selector: 'app-inventory',
   imports: [
-    MatIconModule,
-    PageHeaderComponent,
     CommonModule,
     ComponentsModule,
     MatButtonModule,

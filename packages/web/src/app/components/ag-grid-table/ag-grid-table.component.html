@@ -1,13 +1,11 @@
 <div id="{{tableId()}}" class="ag-grid-full-height">
     <ag-grid-angular
-            class="ag-grid-angular-style ag-test"
-            [theme]="theme"
-            [loadThemeGoogleFonts]="false"
+            class="ag-theme-material ag-grid-angular-style ag-test"
             #agGrid
             [rowData]="rowData()"
             [animateRows]="true"
             [columnDefs]="columnDefs()"
-            [defaultColDef]="defaultColDef()"
+            [defaultColDef]="defaultColDef"
             [rowHeight]="rowHeight()"
             [components]="components()"
             [context]="context()"

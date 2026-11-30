@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NotificationFormComponent } from './notification-form/notification-form.component';
-import { HelpersModule } from "../../../../helpers/helpers.module";
+import {CardModule} from "..";
 import {MatButtonModule} from "@angular/material/button";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {FormsModule, ReactiveFormsModule} from "@angular/forms";
@@ -19,7 +19,7 @@ import { TranslateModule } from '@ngx-translate/core';
     ],
     imports: [
         CommonModule,
-        HelpersModule,
+        CardModule,
         MatButtonModule,
         MatFormFieldModule,
         FormsModule,

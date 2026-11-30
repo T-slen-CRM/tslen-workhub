@@ -24,6 +24,7 @@ import {MatTooltipModule} from "@angular/material/tooltip";
 
 import {MatCheckboxModule} from "@angular/material/checkbox";
 
+import { CustomHeaderPageComponent } from './custom-header-page/custom-header-page.component';
 
 import {MatChipsModule} from "@angular/material/chips";
 import {MatAutocompleteModule} from "@angular/material/autocomplete";
@@ -44,6 +45,7 @@ import {SingleAutocompleteComponent} from "./autocomplete/single-autocomplete/si
 
 import {MatDividerModule} from "@angular/material/divider";
 
+import {CardModule} from "../theme/shared/components";
 
 import {AgGridLoading} from "./data-grid/ag-grid-loading";
 import {AgGridTableComponent} from './ag-grid-table/ag-grid-table.component';
@@ -58,6 +60,7 @@ import { TranslateModule } from '@ngx-translate/core';
 
     UploadCreativeModalComponent,
 
+      CustomHeaderPageComponent,
       AutocompleteComponent,
 
       ManageUsersAggridComponent,
@@ -99,12 +102,14 @@ import { TranslateModule } from '@ngx-translate/core';
         MatChipsModule,
         MatAutocompleteModule,
         MatDividerModule,
+        CardModule,
         UploadFilesComponent,
         ModalDialogHeaderComponent,
     ],
     exports: [
 
-          AutocompleteComponent,
+        CustomHeaderPageComponent,
+        AutocompleteComponent,
         ManageUsersAggridComponent,
         ManageUsersActionsRendererComponent,
         UserNameCellRendererComponent,

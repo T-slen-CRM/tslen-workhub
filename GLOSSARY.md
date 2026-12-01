@@ -65,3 +65,39 @@ _Avoid_: Ring, incoming call (that is the callee's view of it)
 **Meeting**:
 A live audio/video session reached through a meeting link, open to its host, the attendees of its event and anyone holding the link.
 _Avoid_: Room, call
+
+### Who works for a user
+
+**API token**:
+A secret a user creates to let a program act for them, either read-only or read-write; it never grants more than its owner has, and revoking it stops only that program.
+_Avoid_: API key, access key
+
+**Agent**:
+A program, usually an AI tool, acting in the app through one API token; it is a Caller with exactly its owner's access, and the history names both the Agent and its owner.
+_Avoid_: Bot, bot user, integration
+
+### How work is tracked
+
+**Project key**:
+The short uppercase code of one Project, unique within its Company and fixed once set, that prefixes its Task keys.
+_Avoid_: Project code, prefix, slug
+
+**Task key**:
+A task's readable name, its Project key and a number never reused in that Project (`WEB-42`); a task moved to another Project gets a new Task key, and the old one still leads to it.
+_Avoid_: Task ID, ticket number
+
+**Hold**:
+A task status meaning people chose to pause it; it says nothing about what the task waits for.
+_Avoid_: Blocked, paused
+
+**Blocker**:
+Something a task waits for before work can go on: another task until it is done, a person until they or anyone who can edit the task clears it, or a date until it arrives.
+_Avoid_: Dependency, hold, link
+
+**Workable task**:
+A task that is neither done nor on Hold and has no open Blocker.
+_Avoid_: Ready, available, unblocked
+
+**Activity**:
+The history of changes to the tasks, phases and comments of a Project, shown to its Project members.
+_Avoid_: Audit log (that is the whole Company's record, for Company admins), changelog, feed

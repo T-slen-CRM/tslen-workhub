@@ -130,4 +130,36 @@ describe('TaskHistoryComponent', () => {
       expect(component.formatValue('New title', null, 'title')).toBe('New title');
     });
   });
+
+  describe('actorLabel', () => {
+    beforeEach(() => {
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('en', { task_history: { system: 'System', agent_for: '{{agent}} (for {{owner}})' } });
+      translate.use('en');
+    });
+
+    it('names the owner for their own change', () => {
+      expect(component.actorLabel({ user: { id: 9, firstName: 'Ada', lastName: 'Lovelace' }, agent: null })).toBe('Ada Lovelace');
+    });
+
+    it('names the Agent and its owner for a change made through an API token', () => {
+      const label = component.actorLabel({ user: { id: 9, firstName: 'Ada', lastName: 'Lovelace' }, agent: { id: 42, name: 'Claude Code' } });
+      expect(label).toBe('Claude Code (for Ada Lovelace)');
+    });
+
+    it('falls back to System when there is no user', () => {
+      expect(component.actorLabel({ user: null })).toBe('System');
+    });
+  });
+
+  it('renders the Agent label in the history line', () => {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { task_history: { agent_for: '{{agent}} (for {{owner}})' } });
+    translate.use('en');
+    dataServiceSpy.getObservableData.and.returnValue(of([{ ...entryWithLabels, agent: { id: 42, name: 'Claude Code' } }]));
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.task-history-line strong').textContent.trim()).toBe('Claude Code (for Jane Doe)');
+  });
 });

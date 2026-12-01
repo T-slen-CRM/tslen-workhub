@@ -31,6 +31,8 @@ export class AuditLogMiddleware implements NestMiddleware {
             const auditContext = captureAuditContext();
             res.on('finish', () => {
                 const user = (req as unknown as { user?: { id?: number } }).user;
+                // Set by ApiTokenGuard for a token-authenticated request.
+                const apiToken = (req as unknown as { apiToken?: { id?: number } }).apiToken;
                 const route: string = (req.route?.path as string | undefined) ?? req.originalUrl;
                 const changes = collapseRelationPairs(finalizeAuditChanges(auditContext));
                 const primaryChange = changes.find((c) => !SECONDARY_ENTITY_NAMES.has(c.entityName)) as AuditEntityChange | undefined;
@@ -46,6 +48,7 @@ export class AuditLogMiddleware implements NestMiddleware {
                     statusCode: res.statusCode,
                     requestBody: sanitizeRequestBody(req.body),
                     changes: changes.length > 0 ? changes : null,
+                    apiTokenId: apiToken?.id ?? null,
                 });
             });
 

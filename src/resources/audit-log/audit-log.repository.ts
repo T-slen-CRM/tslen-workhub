@@ -3,6 +3,7 @@ import { DeepPartial, In, MoreThanOrEqual, Repository } from 'typeorm';
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { AuditLog } from './entities/audit-log.entity';
 import { Users } from '../users/entities/users.entity';
+import { ApiToken } from '../api-tokens/entities/api-token.entity';
 
 export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
     constructor (
@@ -82,5 +83,17 @@ export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
             .orderBy('al."createdAt"', 'DESC')
             .limit(limit)
             .getMany();
+    }
+
+    // Revoked tokens included on purpose: history keeps naming the Agent.
+    async findApiTokenNames (ids: number[]): Promise<Map<number, string>> {
+        if (ids.length === 0) {
+            return new Map();
+        }
+        const tokens = await this.auditLogRepository.manager.getRepository(ApiToken).find({
+            where: { id: In(ids) },
+            select: { id: true, name: true },
+        });
+        return new Map(tokens.map((token) => [token.id, token.name]));
     }
 }

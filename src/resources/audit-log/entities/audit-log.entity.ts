@@ -11,6 +11,13 @@ export class AuditLog extends BaseAbstractEntity<AuditLog> {
     @Column('int', { name: 'userId', nullable: true })
         userId: number | null;
 
+    // The API token of a token-authenticated request (an Agent acting for
+    // userId, ADR 0004), else null. Tokens are never hard-deleted, so this
+    // keeps naming the Agent after the token is revoked.
+    @Index('IDX_audit_logs_apiTokenId')
+    @Column('int', { name: 'apiTokenId', nullable: true })
+        apiTokenId: number | null;
+
     @Index()
     @Column('varchar', { name: 'ip', length: 64 })
         ip: string;

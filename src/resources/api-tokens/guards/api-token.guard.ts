@@ -47,6 +47,8 @@ export class ApiTokenGuard implements CanActivate {
         }
 
         request['user'] = apiToken.user;
+        // Read by the audit log middleware to name the Agent (ADR 0004).
+        request['apiToken'] = { id: apiToken.id, name: apiToken.name };
         // Fire-and-forget - don't block the request on this write.
         this.apiTokensRepository.touchLastUsed(apiToken.id);
 

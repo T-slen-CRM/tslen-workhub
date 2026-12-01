@@ -27,6 +27,7 @@ describe('TasksController (e2e)', () => {
         id: '1:title', createdAt: new Date('2026-08-17T10:00:00.000Z'), action: 'update',
         field: 'title', from: 'Old', fromLabel: null, to: 'New', toLabel: null,
         user: { id: 9, firstName: 'Jane', lastName: 'Doe' },
+        agent: null,
     }];
     const mockedUserObject = mockUser;
     const caller = {

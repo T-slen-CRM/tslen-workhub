@@ -18,6 +18,8 @@ export interface ITaskHistoryEntry {
     to: unknown;
     toLabel: string | null;
     user: { id: number; firstName: string; lastName: string } | null;
+    /** The API token the change was made through, for "<name> (for <user>)"; null for the user's own change. */
+    agent: { id: number; name: string } | null;
 }
 
 @Injectable()
@@ -37,6 +39,8 @@ export class AuditLogService {
     async findTaskHistory (taskId: number): Promise<ITaskHistoryEntry[]> {
         const rows = await this.auditLogRepository.findEntityChanges('Tasks', taskId);
         const userCache = new Map<number, Users | null>();
+        const tokenIds = [...new Set(rows.map((row) => row.apiTokenId).filter((id): id is number => id != null))];
+        const tokenNames = tokenIds.length > 0 ? await this.auditLogRepository.findApiTokenNames(tokenIds) : new Map<number, string>();
         const entries: ITaskHistoryEntry[] = [];
         for (const row of rows) {
             const taskChange = (row.changes as AuditEntityChange[] | null)
@@ -52,6 +56,8 @@ export class AuditLogService {
                 const u = userCache.get(row.userId);
                 user = u ? { id: u.id, firstName: u.firstName, lastName: u.lastName } : null;
             }
+            const agentName = row.apiTokenId != null ? tokenNames.get(row.apiTokenId) : undefined;
+            const agent = agentName !== undefined ? { id: row.apiTokenId, name: agentName } : null;
             for (const field of taskChange.fields) {
                 entries.push({
                     id: `${row.id}:${field.field}`,
@@ -63,6 +69,7 @@ export class AuditLogService {
                     to: field.to ?? null,
                     toLabel: field.toLabel ?? null,
                     user,
+                    agent,
                 });
             }
         }

@@ -612,6 +612,7 @@
         "placeholder": "Escribe un comentario..."
     },
     "task_history": {
+        "agent_for": "{{agent}} (para {{owner}})",
         "empty": "Aún no hay historial.",
         "system": "Sistema",
         "delay_hint": "Los cambios pueden tardar hasta un minuto en aparecer aquí.",

@@ -66,6 +66,7 @@ export interface HistoryDisplayEntry {
   id: string;
   createdAt: string;
   user: HistoryUser;
+  agent?: ITaskHistoryEntry['agent'];
   kind: 'created' | 'changed';
   field?: string;
   from?: unknown;
@@ -101,13 +102,14 @@ export function groupHistoryEntries (entries: ITaskHistoryEntry[]): HistoryDispl
         continue;
       }
       seenCreatedRows.add(rowId);
-      result.push({ id: rowId, createdAt: entry.createdAt, user: entry.user, kind: 'created' });
+      result.push({ id: rowId, createdAt: entry.createdAt, user: entry.user, agent: entry.agent, kind: 'created' });
       continue;
     }
     result.push({
       id: entry.id,
       createdAt: entry.createdAt,
       user: entry.user,
+      agent: entry.agent,
       kind: 'changed',
       field: entry.field,
       from: entry.from,

@@ -171,4 +171,14 @@ describe('ApiTokenGuard', () => {
             await expect(guard.canActivate(contextWithAuthHeader(bearer))).rejects.toThrow(UnauthorizedException);
         });
     });
+
+    it('exposes the token (id and name only) on the request, so the audit log can name the Agent', async () => {
+        repository.findByTokenHash.mockResolvedValue(tokenRow({ id: 42, name: 'Claude Code', token: 'stored-hash' } as Partial<ApiToken>));
+        const request: Record<string, unknown> = { method: 'GET', headers: { authorization: bearer } };
+        const context = { switchToHttp: () => ({ getRequest: () => request }) } as unknown as ExecutionContext;
+
+        await guard.canActivate(context);
+
+        expect(request.apiToken).toEqual({ id: 42, name: 'Claude Code' });
+    });
 });

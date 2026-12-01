@@ -178,4 +178,30 @@ describe('AuditLogRepository', () => {
             expect(calls.find((c) => c.method === 'limit').args).toEqual([200]);
         });
     });
+
+    describe('findApiTokenNames', () => {
+        // No revokedAt filter: a revoked token still names its past changes.
+        it('maps token ids to names, revoked tokens included', async () => {
+            const find = jest.fn().mockResolvedValue([
+                { id: 1, name: 'Claude Code', revokedAt: null },
+                { id: 2, name: 'Old script', revokedAt: new Date('2026-01-01') },
+            ]);
+            const manager = { getRepository: () => ({ find }) };
+            const repository = new AuditLogRepository({ manager } as unknown as Repository<AuditLog>);
+
+            const names = await repository.findApiTokenNames([1, 2]);
+
+            expect(find.mock.calls[0][0].where).toEqual({ id: In([1, 2]) });
+            expect(find.mock.calls[0][0].where).not.toHaveProperty('revokedAt');
+            expect(names).toEqual(new Map([[1, 'Claude Code'], [2, 'Old script']]));
+        });
+
+        it('skips the query for no ids', async () => {
+            const getRepository = jest.fn();
+            const repository = new AuditLogRepository({ manager: { getRepository } } as unknown as Repository<AuditLog>);
+
+            expect(await repository.findApiTokenNames([])).toEqual(new Map());
+            expect(getRepository).not.toHaveBeenCalled();
+        });
+    });
 });

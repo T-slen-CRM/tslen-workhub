@@ -65,13 +65,35 @@ describe('AuditLogService', () => {
                     id: '10:title', createdAt: row.createdAt, action: 'update', field: 'title',
                     from: 'Old', fromLabel: null, to: 'New', toLabel: null,
                     user: { id: 9, firstName: 'Jane', lastName: 'Doe' },
+                    agent: null,
                 },
                 {
                     id: '10:phaseId', createdAt: row.createdAt, action: 'update', field: 'phaseId',
                     from: 1, fromLabel: 'To Do', to: 2, toLabel: 'In Progress',
                     user: { id: 9, firstName: 'Jane', lastName: 'Doe' },
+                    agent: null,
                 },
             ]);
+        });
+
+        it('names the Agent of an entry written through an API token, alongside its owner', async () => {
+            const { unit, repository, usersRepository } = setup();
+            const row = {
+                id: 12,
+                userId: 9,
+                apiTokenId: 42,
+                createdAt: new Date('2026-08-17T12:00:00.000Z'),
+                changes: [{ entityName: 'Tasks', entityId: 7, action: 'update', fields: [{ field: 'title', from: 'A', to: 'B' }] }],
+            } as unknown as AuditLog;
+            repository.findEntityChanges.mockResolvedValue([row]);
+            repository.findApiTokenNames.mockResolvedValue(new Map([[42, 'Claude Code']]));
+            usersRepository.findOne.mockResolvedValue({ id: 9, firstName: 'Ada', lastName: 'Lovelace' } as Users);
+
+            const [entry] = await unit.findTaskHistory(7);
+
+            expect(repository.findApiTokenNames).toHaveBeenCalledWith([42]);
+            expect(entry.user).toEqual({ id: 9, firstName: 'Ada', lastName: 'Lovelace' });
+            expect(entry.agent).toEqual({ id: 42, name: 'Claude Code' });
         });
 
         it('ignores a change entry for a different entity or task id in the same row', async () => {

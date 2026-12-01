@@ -11,11 +11,7 @@
       </div>
       <div class="task-history-body">
         <div class="task-history-line">
-          <strong>{{
-            entry.user
-              ? entry.user.firstName + ' ' + entry.user.lastName
-              : ('task_history.system' | translate)
-          }}</strong>
+          <strong>{{ actorLabel(entry) }}</strong>
           @if (entry.kind === 'created') {
           {{ 'task_history.created_work_item' | translate }}
           } @else {

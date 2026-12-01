@@ -107,4 +107,9 @@ export interface ITaskHistoryEntry {
         firstName: string;
         lastName: string;
     } | null;
+    /** The API token the change was made through (an Agent acting for `user`); null for the user's own change. */
+    agent?: {
+        id: number;
+        name: string;
+    } | null;
 }

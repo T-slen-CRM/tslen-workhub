@@ -67,7 +67,28 @@ describe('AuditLogMiddleware', () => {
             statusCode: 201,
             requestBody: { title: 'x', password: '[REDACTED]' },
             changes: null,
+            apiTokenId: null,
         });
+    });
+
+    it('records the API token of a token-authenticated request', () => {
+        const { middleware, enqueue } = buildMiddleware();
+        const req: any = {
+            method: 'POST',
+            user: { id: 7 },
+            apiToken: { id: 42, name: 'Claude Code' },
+            headers: {},
+            route: { path: '/api/v1/external/tasks' },
+            originalUrl: '/api/v1/external/tasks',
+            params: {},
+            body: {},
+        };
+        const res = buildRes(201);
+
+        middleware.use(req, res as any, jest.fn());
+        (res as unknown as EventEmitter).emit('finish');
+
+        expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ userId: 7, apiTokenId: 42 }));
     });
 
     it('prefers X-Forwarded-For (the real client, behind the Traefik reverse proxy) over req.ip', () => {

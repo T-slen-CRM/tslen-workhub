@@ -77,6 +77,19 @@ describe('groupHistoryEntries', () => {
     }]);
   });
 
+  it('keeps the Agent of a change and of a creation made through an API token', () => {
+    const user = { id: 9, firstName: 'Ada', lastName: 'Lovelace' };
+    const agent = { id: 42, name: 'Claude Code' };
+    const entries: ITaskHistoryEntry[] = [
+      { id: '11:title', createdAt: '2026-09-02T11:00:00.000Z', action: 'update', field: 'title', from: 'A', fromLabel: null, to: 'B', toLabel: null, user, agent },
+      { id: '10:title', createdAt: '2026-09-02T10:00:00.000Z', action: 'insert', field: 'title', from: null, fromLabel: null, to: 'A', toLabel: null, user, agent },
+    ];
+
+    const result = groupHistoryEntries(entries);
+
+    expect(result.map((e) => e.agent)).toEqual([agent, agent]);
+  });
+
   it('drops "updatedAt" changes - a bookkeeping column, not a meaningful field to show', () => {
     const user = { id: 1, firstName: 'oleksii', lastName: 'bulakh' };
     const entries: ITaskHistoryEntry[] = [

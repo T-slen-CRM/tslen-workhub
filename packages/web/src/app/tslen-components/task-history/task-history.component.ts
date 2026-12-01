@@ -84,6 +84,18 @@ export class TaskHistoryComponent implements OnInit {
     return String(raw);
   }
 
+  /** "Ada Lovelace", or "Claude Code (for Ada Lovelace)" for a change an Agent made through an API token. */
+  actorLabel(entry: Pick<HistoryDisplayEntry, 'user' | 'agent'>): string {
+    if (!entry.user) {
+      return this.translateService.instant('task_history.system');
+    }
+    const owner = `${entry.user.firstName} ${entry.user.lastName}`;
+    if (!entry.agent) {
+      return owner;
+    }
+    return this.translateService.instant('task_history.agent_for', { agent: entry.agent.name, owner });
+  }
+
   isUserField(field: string | undefined): boolean {
     return field === 'assignee' || field === 'userId';
   }

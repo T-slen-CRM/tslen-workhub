@@ -9,6 +9,8 @@ import { AuditLogSubscriber } from './audit-log.subscriber';
 import { AuditLogLabelResolverService } from './audit-log-label-resolver.service';
 import { AuditLogService } from './audit-log.service';
 import { AuditLogController } from './audit-log.controller';
+import { ProjectActivityController } from './project-activity.controller';
+import { ProjectActivityPolicy } from './project-activity.policy';
 import { UsersModule } from '../users/users.module';
 import { TaskPhaseModule } from '../task-phase/task-phase.module';
 import { TaskProjectModule } from '../task-project/task-project.module';
@@ -21,7 +23,7 @@ import { TaskProjectModule } from '../task-project/task-project.module';
         // forwardRef: TaskProjectModule <-> TasksModule form a cycle this module is loaded inside of.
         forwardRef(() => TaskProjectModule),
     ],
-    controllers: [AuditLogController],
+    controllers: [AuditLogController, ProjectActivityController],
     providers: [
         AuditLogRepository,
         AuditLogBufferService,
@@ -30,6 +32,7 @@ import { TaskProjectModule } from '../task-project/task-project.module';
         AuditLogSubscriber,
         AuditLogService,
         AuditLogWsInterceptor,
+        ProjectActivityPolicy,
     ],
     exports: [AuditLogMiddleware, AuditLogBufferService, AuditLogWsInterceptor, AuditLogService],
 })

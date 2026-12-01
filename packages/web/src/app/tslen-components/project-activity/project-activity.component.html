@@ -1,0 +1,66 @@
+<div class="project-activity">
+  <div class="project-activity-filters">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'project_activity.period' | translate }}</mat-label>
+      <mat-select [value]="days()" (valueChange)="days.set($event)">
+        @for (period of periods; track period.days) {
+          <mat-option [value]="period.days">{{ period.label | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'project_activity.task' | translate }}</mat-label>
+      <mat-select [value]="taskId()" (valueChange)="taskId.set($event)">
+        <mat-option [value]="null">{{ 'project_activity.all_tasks' | translate }}</mat-option>
+        @for (task of tasks(); track task.id) {
+          <mat-option [value]="task.id">{{ task.title }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="loading-div">
+    <app-loading-logo [isLoading]="loading()"></app-loading-logo>
+    @if (entries().length) {
+      <ul class="project-activity-list">
+        @for (entry of entries(); track entry.id) {
+          <li class="project-activity-item">
+            <div class="project-activity-avatar" [style.background-color]="color(entry)">{{ initials(entry) }}</div>
+            <div class="project-activity-body">
+              <div class="project-activity-line">
+                <strong>{{ actorLabel(entry) }}</strong>
+                {{ 'project_activity.action_' + entry.action | translate }}
+                @switch (entry.entityName) {
+                  @case ('Tasks') {
+                    <span class="project-activity-subject">{{ taskTitle(entry.taskId) }}</span>
+                  }
+                  @case ('TaskComment') {
+                    {{ 'project_activity.comment_on' | translate }}
+                    <span class="project-activity-subject">{{ taskTitle(entry.taskId) }}</span>
+                  }
+                  @default {
+                    {{ 'project_activity.phases' | translate }}
+                  }
+                }
+              </div>
+              <div class="project-activity-time">{{ entry.createdAt | date: 'MMM d, y, h:mm a' }}</div>
+              @if (entry.action === 'update') {
+                @for (field of visibleFields(entry); track field.field) {
+                  <div class="project-activity-change">
+                    <span class="project-activity-field">{{ field.field }}</span>
+                    <span class="project-activity-badge">{{ formatValue(field.from, field.fromLabel) }}</span>
+                    <span class="project-activity-arrow">→</span>
+                    <span class="project-activity-badge">{{ formatValue(field.to, field.toLabel) }}</span>
+                  </div>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="project-activity-hint">{{ 'task_history.delay_hint' | translate }}</p>
+    } @else if (!loading()) {
+      <p class="project-activity-empty">{{ 'project_activity.empty' | translate }}</p>
+    }
+  </div>
+</div>

@@ -611,6 +611,22 @@
         "post": "Опубликовать",
         "placeholder": "Написать комментарий..."
     },
+    "project_activity": {
+        "tab_board": "Доска",
+        "tab_activity": "Активность",
+        "period": "Период",
+        "last_day": "Последние 24 часа",
+        "last_week": "Последние 7 дней",
+        "last_month": "Последние 30 дней",
+        "task": "Задача",
+        "all_tasks": "Все задачи",
+        "empty": "За этот период ничего не произошло.",
+        "action_insert": "создал(а)",
+        "action_update": "изменил(а)",
+        "action_delete": "удалил(а)",
+        "comment_on": "комментарий к",
+        "phases": "фазы проекта"
+    },
     "task_history": {
         "agent_for": "{{agent}} (для {{owner}})",
         "empty": "Пока нет истории.",

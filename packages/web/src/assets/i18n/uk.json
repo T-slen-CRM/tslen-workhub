@@ -611,6 +611,22 @@
         "post": "Опублікувати",
         "placeholder": "Написати коментар..."
     },
+    "project_activity": {
+        "tab_board": "Дошка",
+        "tab_activity": "Активність",
+        "period": "Період",
+        "last_day": "Останні 24 години",
+        "last_week": "Останні 7 днів",
+        "last_month": "Останні 30 днів",
+        "task": "Задача",
+        "all_tasks": "Усі задачі",
+        "empty": "За цей період нічого не відбулося.",
+        "action_insert": "створив(ла)",
+        "action_update": "змінив(ла)",
+        "action_delete": "видалив(ла)",
+        "comment_on": "коментар до",
+        "phases": "фази проєкту"
+    },
     "task_history": {
         "agent_for": "{{agent}} (для {{owner}})",
         "empty": "Історії ще немає.",

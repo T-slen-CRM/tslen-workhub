@@ -204,4 +204,76 @@ describe('AuditLogRepository', () => {
             expect(getRepository).not.toHaveBeenCalled();
         });
     });
+
+    describe('findProjectScope', () => {
+        it('collects the Project\'s task ids, its tasks\' comments and its linked phases', async () => {
+            const finds: Record<string, jest.Mock> = {
+                Tasks: jest.fn().mockResolvedValue([{ id: 7 }, { id: 8 }]),
+                TaskComment: jest.fn().mockResolvedValue([{ id: 50, taskId: 7 }]),
+                ProjectPhasesRelation: jest.fn().mockResolvedValue([{ phaseId: 30 }, { phaseId: null }]),
+            };
+            const manager = { getRepository: (entity: { name: string }) => ({ find: finds[entity.name] }) };
+            const repository = new AuditLogRepository({ manager } as unknown as Repository<AuditLog>);
+
+            const scope = await repository.findProjectScope(3);
+
+            expect(finds.Tasks.mock.calls[0][0].where).toEqual({ projectId: 3 });
+            expect(finds.TaskComment.mock.calls[0][0].where).toEqual({ taskId: In([7, 8]) });
+            expect(finds.ProjectPhasesRelation.mock.calls[0][0].where).toEqual({ projectId: 3 });
+            expect(scope).toEqual({ taskIds: [7, 8], commentTaskIds: new Map([[50, 7]]), phaseIds: [30] });
+        });
+
+        it('skips the comment query for a Project with no tasks', async () => {
+            const commentFind = jest.fn();
+            const finds: Record<string, jest.Mock> = {
+                Tasks: jest.fn().mockResolvedValue([]),
+                TaskComment: commentFind,
+                ProjectPhasesRelation: jest.fn().mockResolvedValue([]),
+            };
+            const manager = { getRepository: (entity: { name: string }) => ({ find: finds[entity.name] }) };
+            const repository = new AuditLogRepository({ manager } as unknown as Repository<AuditLog>);
+
+            expect(await repository.findProjectScope(3)).toEqual({ taskIds: [], commentTaskIds: new Map(), phaseIds: [] });
+            expect(commentFind).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('findProjectActivityRows', () => {
+        it('bounds by date and limit and passes the Project\'s ids as strings for the JSONB match', async () => {
+            const { qb, calls } = createFakeQueryBuilder([]);
+            const repository = new AuditLogRepository({ createQueryBuilder: () => qb } as unknown as Repository<AuditLog>);
+            const since = new Date('2026-11-01T00:00:00.000Z');
+
+            await repository.findProjectActivityRows(3, { taskIds: [7], commentTaskIds: new Map([[50, 7]]), phaseIds: [30] }, since, 200);
+
+            expect(calls.find((c) => c.method === 'where')!.args[1]).toEqual({ since });
+            const params = calls.find((c) => c.method === 'andWhere')!.args[1];
+            expect(params).toEqual({ projectId: '3', taskIds: ['7'], commentIds: ['50'], phaseIds: ['30'] });
+            expect(calls.find((c) => c.method === 'limit')!.args[0]).toBe(200);
+        });
+
+        it('with taskOnly, matches only that task and its comments: no phase or projectId-field branches', async () => {
+            const { qb, calls } = createFakeQueryBuilder([]);
+            const repository = new AuditLogRepository({ createQueryBuilder: () => qb } as unknown as Repository<AuditLog>);
+
+            await repository.findProjectActivityRows(3, { taskIds: [7], commentTaskIds: new Map([[50, 7]]), phaseIds: [] }, new Date(), 200, { taskOnly: true });
+
+            const sql = calls.find((c) => c.method === 'andWhere')!.args[0] as string;
+            expect(sql).not.toContain('ProjectPhasesRelation');
+            expect(sql).not.toContain('TaskPhase');
+            expect(sql).not.toContain("'projectId'");
+            expect(sql).toContain("'TaskComment'");
+        });
+
+        it('without taskOnly, also matches phases and moved or deleted tasks', async () => {
+            const { qb, calls } = createFakeQueryBuilder([]);
+            const repository = new AuditLogRepository({ createQueryBuilder: () => qb } as unknown as Repository<AuditLog>);
+
+            await repository.findProjectActivityRows(3, { taskIds: [7], commentTaskIds: new Map(), phaseIds: [30] }, new Date(), 200);
+
+            const sql = calls.find((c) => c.method === 'andWhere')!.args[0] as string;
+            expect(sql).toContain('ProjectPhasesRelation');
+            expect(sql).toContain("'projectId'");
+        });
+    });
 });

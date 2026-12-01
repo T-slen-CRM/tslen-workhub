@@ -46,6 +46,23 @@ describe('TasksListComponent', () => {
         expect(component).toBeTruthy();
     });
 
+    it('gives the Activity tab the board\'s current tasks, not the ones loaded first', () => {
+        component.phases = [
+            { id: 1, tasks: [{ id: 7, title: 'Renamed' }] },
+            { id: 2, tasks: [{ id: 9, title: 'Created later' }] },
+        ] as never;
+
+        expect(component.activityTasks()).toEqual([{ id: 7, title: 'Renamed' }, { id: 9, title: 'Created later' }]);
+    });
+
+    it('opens on the Board tab and switches to the Project\'s Activity tab', () => {
+        expect(component.activeTab()).toBe('board');
+
+        component.activeTab.set('activity');
+
+        expect(component.activeTab()).toBe('activity');
+    });
+
     it('stamps the current user id as actorUserId when saving a new task', () => {
         const task = { id: undefined, title: 'New task' } as ITask;
 

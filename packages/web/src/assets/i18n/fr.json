@@ -611,6 +611,22 @@
         "post": "Publier",
         "placeholder": "Écrivez un commentaire..."
     },
+    "project_activity": {
+        "tab_board": "Tableau",
+        "tab_activity": "Activité",
+        "period": "Période",
+        "last_day": "Dernières 24 heures",
+        "last_week": "7 derniers jours",
+        "last_month": "30 derniers jours",
+        "task": "Tâche",
+        "all_tasks": "Toutes les tâches",
+        "empty": "Rien ne s'est passé sur cette période.",
+        "action_insert": "a créé",
+        "action_update": "a modifié",
+        "action_delete": "a supprimé",
+        "comment_on": "un commentaire sur",
+        "phases": "les phases du projet"
+    },
     "task_history": {
         "agent_for": "{{agent}} (pour {{owner}})",
         "empty": "Aucun historique pour le moment.",

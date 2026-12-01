@@ -2,6 +2,14 @@
   [heading]="taskProject?.name || ('navigation.task_list' | translate)"
   [breadcrumbs]="[{ label: 'navigation.work' | translate }, { label: 'navigation.tasks_manager' | translate, link: '/pages/tasks-manager' }, { label: taskProject?.name || ('navigation.task_list' | translate) }]"
 />
+<nav mat-tab-nav-bar [tabPanel]="projectTabPanel" class="project-tabs">
+  <button type="button" mat-tab-link [active]="activeTab() === 'board'" (click)="activeTab.set('board')">{{ 'project_activity.tab_board' | translate }}</button>
+  <button type="button" mat-tab-link [active]="activeTab() === 'activity'" (click)="activeTab.set('activity')">{{ 'project_activity.tab_activity' | translate }}</button>
+</nav>
+<mat-tab-nav-panel #projectTabPanel>
+@if (activeTab() === 'activity') {
+<app-project-activity [projectId]="projectId" [tasks]="activityTasks()" />
+} @else {
 <div cdkDropListGroup class="list-drop-group">
   @if (isLoadingProject()) {
   <div class="loading-div">
@@ -158,3 +166,5 @@
   </div>
   }
 </div>
+}
+</mat-tab-nav-panel>

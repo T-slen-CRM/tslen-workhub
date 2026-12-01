@@ -628,6 +628,22 @@
         "post": "Post",
         "placeholder": "Write a comment..."
     },
+    "project_activity": {
+        "tab_board": "Board",
+        "tab_activity": "Activity",
+        "period": "Period",
+        "last_day": "Last 24 hours",
+        "last_week": "Last 7 days",
+        "last_month": "Last 30 days",
+        "task": "Task",
+        "all_tasks": "All tasks",
+        "empty": "Nothing happened in this period.",
+        "action_insert": "created",
+        "action_update": "changed",
+        "action_delete": "deleted",
+        "comment_on": "a comment on",
+        "phases": "the Project's phases"
+    },
     "task_history": {
         "agent_for": "{{agent}} (for {{owner}})",
         "empty": "No history yet.",

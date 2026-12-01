@@ -4,6 +4,17 @@ import { BaseAbstractRepository } from '../../common/repositories/base/base.abst
 import { AuditLog } from './entities/audit-log.entity';
 import { Users } from '../users/entities/users.entity';
 import { ApiToken } from '../api-tokens/entities/api-token.entity';
+import { Tasks } from '../tasks/entities/task.entity';
+import { TaskComment } from '../tasks/entities/task-comment.entity';
+import { ProjectPhasesRelation } from '../task-project/entities/project-phases-relation.entity';
+
+/** What belongs to a Project now, to find its Activity in the audit log. */
+export interface ProjectActivityScope {
+    taskIds: number[];
+    /** Comment id -> its task id, for the Project's tasks. */
+    commentTaskIds: Map<number, number>;
+    phaseIds: number[];
+}
 
 export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
     constructor (
@@ -95,5 +106,76 @@ export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
             select: { id: true, name: true },
         });
         return new Map(tokens.map((token) => [token.id, token.name]));
+    }
+
+    async findProjectScope (projectId: number): Promise<ProjectActivityScope> {
+        const manager = this.auditLogRepository.manager;
+        const tasks = await manager.getRepository(Tasks).find({ where: { projectId }, select: { id: true } });
+        const taskIds = tasks.map((task) => task.id);
+        const comments = taskIds.length > 0
+            ? await manager.getRepository(TaskComment).find({ where: { taskId: In(taskIds) }, select: { id: true, taskId: true } })
+            : [];
+        const relations = await manager.getRepository(ProjectPhasesRelation).find({ where: { projectId }, select: { phaseId: true } });
+        return {
+            taskIds,
+            commentTaskIds: new Map(comments.map((comment) => [comment.id, comment.taskId])),
+            phaseIds: relations.map((relation) => relation.phaseId).filter((id): id is number => id !== null && id !== undefined),
+        };
+    }
+
+    // Rows with at least one change of the Project: one of its tasks (or a
+    // task whose projectId field is this Project: deleted or moved out),
+    // a comment on one of its tasks, one of its phases, or a phase being
+    // linked to it. With taskOnly (the task filter), only that task and its
+    // comments, so the row limit applies to what will be shown. The service
+    // then keeps only the matching changes of each row. Ids are compared as
+    // text, as stored in the JSONB.
+    findProjectActivityRows (
+        projectId: number,
+        scope: ProjectActivityScope,
+        since: Date,
+        limit: number,
+        options: { taskOnly: boolean } = { taskOnly: false },
+    ): Promise<AuditLog[]> {
+        const fieldIsProject = `EXISTS (
+                SELECT 1 FROM jsonb_array_elements(change->'fields') AS f
+                WHERE f->>'field' = 'projectId' AND (f->>'from' = :projectId OR f->>'to' = :projectId)
+            )`;
+        const branches = [
+            options.taskOnly
+                ? `(change->>'entityName' = 'Tasks' AND change->>'entityId' = ANY(:taskIds))`
+                : `(change->>'entityName' = 'Tasks' AND (change->>'entityId' = ANY(:taskIds) OR ${fieldIsProject}))`,
+            `(change->>'entityName' = 'TaskComment' AND (
+                change->>'entityId' = ANY(:commentIds)
+                OR EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(change->'fields') AS f
+                    WHERE f->>'field' = 'taskId' AND (f->>'from' = ANY(:taskIds) OR f->>'to' = ANY(:taskIds))
+                )
+            ))`,
+        ];
+        if (!options.taskOnly) {
+            branches.push(
+                `(change->>'entityName' = 'TaskPhase' AND change->>'entityId' = ANY(:phaseIds))`,
+                `(change->>'entityName' = 'ProjectPhasesRelation' AND ${fieldIsProject})`,
+            );
+        }
+        return this.auditLogRepository
+            .createQueryBuilder('al')
+            .where('al."createdAt" >= :since', { since })
+            .andWhere(
+                `EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(al.changes) AS change
+                    WHERE ${branches.join('\n                    OR ')}
+                )`,
+                {
+                    projectId: String(projectId),
+                    taskIds: scope.taskIds.map(String),
+                    commentIds: [...scope.commentTaskIds.keys()].map(String),
+                    phaseIds: scope.phaseIds.map(String),
+                },
+            )
+            .orderBy('al."createdAt"', 'DESC')
+            .limit(limit)
+            .getMany();
     }
 }

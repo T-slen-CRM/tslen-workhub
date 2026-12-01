@@ -10,6 +10,8 @@ import { CommonModule } from '@angular/common';
 import { DataService } from '../../services/data.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, map, Subscription } from 'rxjs';
+import { MatTabsModule } from '@angular/material/tabs';
+import { ProjectActivityComponent } from '../../tslen-components/project-activity/project-activity.component';
 import {
   CdkDragDrop,
   DragDropModule,
@@ -68,6 +70,8 @@ const enum TasksEvents {
     MatCardModule,
     TranslateModule,
     HelpersModule,
+    MatTabsModule,
+    ProjectActivityComponent,
   ],
   providers: [TasksListService],
   templateUrl: './tasks-list.component.html',
@@ -85,6 +89,13 @@ export class TasksListComponent implements OnInit, OnDestroy {
   public taskProject: ITaskProject;
   public projectPermissions: IProjectPermission[];
   public isLoadingProject = signal(false);
+  /** Board (the phases and their cards) or the Project's Activity. */
+  public readonly activeTab = signal<'board' | 'activity'>('board');
+
+  /** The board's tasks as they are now (sockets update `phases`, not `tasksList`). */
+  activityTasks(): { id: number; title: string }[] {
+    return (this.phases ?? []).flatMap((phase) => (phase.tasks ?? []).map((task) => ({ id: task.id, title: task.title })));
+  }
   private view = false;
   public globalTask = null;
   private readonly subscriptions$: Subscription;

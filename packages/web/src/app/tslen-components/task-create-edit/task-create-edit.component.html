@@ -2,6 +2,9 @@
   <mat-dialog-content class="mat-typography">
     <div class="task-dialog">
       <div class="task-dialog-header">
+        @if (data?.taskKey) {
+        <span class="task-dialog-key">{{ data.taskKey }}</span>
+        }
         <div class="title-block">
           @if (titleEditing()) {
           <mat-form-field

@@ -13,6 +13,28 @@
                 />
             </mat-form-field>
         </div>
+        <div>
+            <mat-form-field class="input-mat-select" appearance="outline">
+                <mat-label>{{'task_project.key' | translate}}</mat-label>
+                <input matInput
+                       type="text"
+                       class="project-key-input"
+                       maxlength="6"
+                       formControlName="key"
+                       (input)="onKeyInput()"
+                />
+                @if (!incomingProject) {
+                <mat-hint>{{'task_project.key_hint' | translate}}</mat-hint>
+                } @else if (keyEditable()) {
+                <mat-hint>{{'task_project.key_hint_changeable' | translate}}</mat-hint>
+                } @else {
+                <mat-hint>{{'task_project.key_hint_fixed' | translate}}</mat-hint>
+                }
+                @if (form.get('key').invalid && form.get('key').touched) {
+                <mat-error>{{'task_project.key_invalid' | translate}}</mat-error>
+                }
+            </mat-form-field>
+        </div>
         <div >
                 <mat-checkbox color="primary" formControlName="isPrivate">{{'task_project.private'| translate}}</mat-checkbox>
         </div >

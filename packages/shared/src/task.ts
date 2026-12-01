@@ -18,6 +18,8 @@ export interface Task {
   phaseId: number | null;
   projectId: number | null;
   orderId: number | null;
+  // Per-Project number of the Task key (`WEB-42`); null for a projectless task.
+  number: number | null;
   taskAttachments?: TaskAttachment[];
   taskUserAssignmentRelations?: TaskUserAssignmentRelation[];
 }
@@ -59,6 +61,13 @@ export interface TaskProject {
   id: number;
   companyId: number | null;
   name: string | null;
+  // Project key (2-6 uppercase Latin letters, unique within the Company).
+  key: string;
+  // True only for a key the migration generated and a Company admin has
+  // not corrected yet; it can be changed exactly once.
+  keyChangeable: boolean;
+  // The generated key a Company admin corrected away; it keeps resolving as an alias.
+  previousKey: string | null;
   logo: string | null;
   description: string | null;
   slackChannel: string | null;

@@ -20,6 +20,7 @@ import { diskStorage } from 'multer';
 import { Request } from 'express';
 import { TaskAttachments } from './entities/task-attachments.entity';
 import { AuditLogService, ITaskHistoryEntry } from '../audit-log/audit-log.service';
+import { TaskKeyLookup } from '@tslen-workhub/shared';
 
 @Controller('tasks')
 export class TasksController {
@@ -32,6 +33,16 @@ export class TasksController {
     @TenantList()
     findAll (@CurrentCaller() caller: Caller): Promise<Tasks[]> {
         return this.tasksService.findAllForCaller(caller);
+    }
+
+    /**
+     * The task a current or old Task key (`WEB-42`) names in the caller's
+     * Company; 404 for an unknown key, another Company's or a hidden Project's.
+     */
+    @Get('key/:key')
+    @AuthOnly()
+    findByKey (@CurrentCaller() caller: Caller, @Param('key') key: string): Promise<TaskKeyLookup> {
+        return this.tasksService.findByKey(key, caller);
     }
 
     @Get(':id')

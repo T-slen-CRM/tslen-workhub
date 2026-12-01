@@ -4,12 +4,16 @@ import {
   OnDestroy,
   OnInit,
   ChangeDetectionStrategy,
+  computed,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DataService } from '../../services/data.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, map, Subscription } from 'rxjs';
+import { finalize, firstValueFrom, map, Subscription } from 'rxjs';
+import { formatTaskKey, parseTaskKey, TaskKeyLookup } from '@tslen-workhub/shared';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ProjectActivityComponent } from '../../tslen-components/project-activity/project-activity.component';
 import {
@@ -70,6 +74,8 @@ const enum TasksEvents {
     MatCardModule,
     TranslateModule,
     HelpersModule,
+    MatFormFieldModule,
+    MatInputModule,
     MatTabsModule,
     ProjectActivityComponent,
   ],
@@ -89,6 +95,15 @@ export class TasksListComponent implements OnInit, OnDestroy {
   public taskProject: ITaskProject;
   public projectPermissions: IProjectPermission[];
   public isLoadingProject = signal(false);
+  /** What the board's search field holds: a Task key (or its start) or part of a title. */
+  public readonly searchQuery = signal('');
+  /** Set when the searched Task key leads to no task the user can see. */
+  public readonly searchNotFound = signal(false);
+  /**
+   * Dragging is off while a search hides cards: hidden cards stay in the
+   * drop lists, so a drop would renumber orderId across cards nobody sees.
+   */
+  public readonly searchActive = computed(() => this.searchQuery().trim() !== '');
   /** Board (the phases and their cards) or the Project's Activity. */
   public readonly activeTab = signal<'board' | 'activity'>('board');
 
@@ -388,10 +403,12 @@ export class TasksListComponent implements OnInit, OnDestroy {
         projectId: undefined,
         phaseList: undefined,
         slackChannelAlert: undefined,
+        taskKey: undefined,
       },
     };
     if (type === 'edit') {
       dialogConfig.data.task = task;
+      dialogConfig.data.taskKey = this.taskKey(task);
       dialogConfig.data.phaseList = this.phases;
       dialogConfig.data.slackChannelAlert = this.phases[0]?.slackChannel;
     } else if (type === 'create') {
@@ -546,5 +563,70 @@ export class TasksListComponent implements OnInit, OnDestroy {
   }
   openTask(task: ITask) {
     this.globalTask = task;
+  }
+
+  /** The task's Task key (`WEB-42`); null until it has a number. */
+  taskKey(task: ITask): string | null {
+    return formatTaskKey(this.taskProject?.key, task?.number);
+  }
+
+  /** Whether a card stays visible for the current search: its Task key starts with it or its title contains it. */
+  matchesSearch(task: ITask): boolean {
+    const query = this.searchQuery().trim().toLowerCase();
+    if (!query) {
+      return true;
+    }
+    const key = this.taskKey(task)?.toLowerCase() ?? '';
+    return key.startsWith(query) || (task.title ?? '').toLowerCase().includes(query);
+  }
+
+  onSearchInput(value: string) {
+    this.searchQuery.set(value);
+    this.searchNotFound.set(false);
+  }
+
+  /**
+   * Enter in the search field: a Task key opens its task, on this board
+   * or, looked up by the backend (an old key of a moved task too), on the
+   * board of the Project it lives in now.
+   */
+  async openSearchedKey(): Promise<void> {
+    this.searchNotFound.set(false);
+    const parsed = parseTaskKey(this.searchQuery());
+    if (!parsed) {
+      return;
+    }
+    const key = formatTaskKey(parsed.projectKey, parsed.number);
+    const onBoard = this.boardTasks().find((task) => this.taskKey(task) === key);
+    if (onBoard) {
+      this.createEditTask('edit', onBoard);
+      return;
+    }
+    let found: TaskKeyLookup;
+    try {
+      found = await firstValueFrom(
+        this.dataService.getObservableData('/tasks/key/' + key),
+      );
+    } catch {
+      this.searchNotFound.set(true);
+      return;
+    }
+    const here = this.boardTasks().find((task) => task.id === found.id);
+    if (here) {
+      this.createEditTask('edit', here);
+      return;
+    }
+    // The board reads its project only on init, so leave it before going to another one.
+    await this.router.navigateByUrl('/pages/tasks-manager', {
+      skipLocationChange: true,
+    });
+    await this.router.navigate([
+      '/pages/tasks-list/' + found.projectId,
+      { title: found.projectName ?? '', task: found.id },
+    ]);
+  }
+
+  private boardTasks(): ITask[] {
+    return (this.phases ?? []).flatMap((phase) => phase.tasks ?? []);
   }
 }

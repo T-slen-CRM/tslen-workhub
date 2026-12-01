@@ -17,7 +17,12 @@
             @if (project.logo) {
             <mat-icon mat-card-avatar>{{ project.logo }}</mat-icon>
             }
-            <mat-card-title>{{ project.name }} </mat-card-title>
+            <mat-card-title>
+              {{ project.name }}
+              @if (project.key) {
+              <span class="project-key">{{ project.key }}</span>
+              }
+            </mat-card-title>
             <mat-card-subtitle>
               {{ project.description }}
             </mat-card-subtitle>

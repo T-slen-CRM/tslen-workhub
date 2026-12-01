@@ -120,6 +120,11 @@
     },
     "task_project":{
      "project_name": "Project name",
+     "key": "Project key",
+     "key_hint": "2-6 Latin letters, the prefix of every Task key (e.g. WEB-42). It cannot be changed later.",
+     "key_hint_changeable": "Generated from the project name. A Company admin can correct it once.",
+     "key_hint_fixed": "The Project key is fixed.",
+     "key_invalid": "Use 2-6 Latin letters.",
      "private": "Private",
      "description": "Description",
      "channel": "Slack alert channel",
@@ -129,6 +134,8 @@
       "name":  "Name"
     },
     "task":{
+      "search": "Search by Task key or title",
+      "key_not_found": "No task with this key",
       "button":{
         "edit": "Edit",
         "members": "Members",

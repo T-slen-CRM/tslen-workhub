@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { formatTaskKey, MAX_TASK_NUMBER, parseTaskKey, TaskKeyLookup } from '@tslen-workhub/shared';
+import { AccessEvaluator } from '../../common/access/access-evaluator.service';
 import { BaseAbstractService } from '../../common/services/base/base.abstract.service';
 import { TasksRepository } from './tasks.repository';
 import { Tasks } from './entities/task.entity';
@@ -29,7 +31,8 @@ export class TasksService extends BaseAbstractService<Tasks>{
     private readonly usersRepository: UsersRepository,
     private readonly taskNotificationsService: TaskNotificationsService,
     private readonly taskPhaseRepository: TaskPhaseRepository,
-    private readonly taskProjectRepository: TaskProjectRepository
+    private readonly taskProjectRepository: TaskProjectRepository,
+    private readonly accessEvaluator: AccessEvaluator,
     ) {
         super(repository, errorService);
         this.currentRepository = repository;
@@ -102,6 +105,52 @@ export class TasksService extends BaseAbstractService<Tasks>{
             }
         }
         return assignees;
+    }
+
+    /**
+     * The id of the task a reference names, once the caller may read it:
+     * a numeric id, or a current or old Task key (`WEB-42`) looked up in the
+     * caller's own Company only. Unknown, another Company's and unreadable
+     * tasks are all 404, so a key never reveals hidden work.
+     */
+    async resolveReadableTaskId (ref: string, caller: Caller): Promise<number> {
+        let id: number | null = null;
+        if (/^[1-9][0-9]{0,9}$/.test(ref)) {
+            // Larger than a Postgres integer: no such row, and the query would fail.
+            id = Number(ref) <= MAX_TASK_NUMBER ? Number(ref) : null;
+        } else {
+            const parsed = parseTaskKey(ref);
+            if (parsed && caller.companyId !== null && caller.companyId !== undefined) {
+                id = await this.repository.findIdByKey(caller.companyId, parsed.projectKey, parsed.number);
+            }
+        }
+        if (id === null) {
+            throw new NotFoundException();
+        }
+        try {
+            await this.accessEvaluator.authorize(caller, 'task', 'read', id);
+        } catch (error) {
+            if (error instanceof ForbiddenException) {
+                throw new NotFoundException();
+            }
+            throw error;
+        }
+        return id;
+    }
+
+    /** Where the task with this current or old Task key lives now; 404 as in resolveReadableTaskId. */
+    async findByKey (key: string, caller: Caller): Promise<TaskKeyLookup> {
+        if (!parseTaskKey(key)) {
+            throw new NotFoundException();
+        }
+        const id = await this.resolveReadableTaskId(key, caller);
+        const task: Tasks | null = await this.repository.findOne(id);
+        const project = task?.projectId ? await this.taskProjectRepository.findOne(Number(task.projectId)) : null;
+        const currentKey = formatTaskKey(project?.key, task?.number);
+        if (!task || !project || !currentKey) {
+            throw new NotFoundException();
+        }
+        return { id: Number(task.id), key: currentKey, projectId: Number(project.id), projectName: project.name ?? null };
     }
 
     /** Tasks of every project the caller can read plus their own projectless tasks. */

@@ -16,7 +16,7 @@ describe('ExternalProjectsController', () => {
 
     describe('findAll', () => {
         it('delegates to ExternalTasksService.listProjects', async () => {
-            const projects = [{ id: 7, name: 'Marketing', phases: [{ id: 14, name: 'ToDo' }] }];
+            const projects = [{ id: 7, name: 'Marketing', key: 'MAR', phases: [{ id: 14, name: 'ToDo' }] }];
             service.listProjects.mockResolvedValue(projects);
 
             const result = await controller.findAll(mockUser as unknown as Users);

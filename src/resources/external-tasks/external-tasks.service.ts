@@ -11,6 +11,10 @@ import { CallerService } from '../../common/access/caller.service';
 import { AccessEvaluator } from '../../common/access/access-evaluator.service';
 import { Caller } from '../../common/access/access.types';
 import { isUserActive } from '../users/utils/active-user-condition.util';
+import { formatTaskKey } from '@tslen-workhub/shared';
+
+/** A task as the external API answers it: with its Task key (null for a projectless task). */
+export type ExternalTask = Tasks & { key: string | null };
 
 @Injectable()
 export class ExternalTasksService {
@@ -32,16 +36,42 @@ export class ExternalTasksService {
         return caller;
     }
 
-    async list (filters: { projectId?: number; phaseId?: number; status?: string }, user: Users): Promise<Tasks[]> {
+    /** Adds each task's Task key, built from its Project's key and its number. */
+    private async withKeys (tasks: Tasks[]): Promise<ExternalTask[]> {
+        const projectIds = tasks
+            .map((task) => task?.projectId)
+            .filter((id): id is number => id !== null && id !== undefined)
+            .map(Number);
+        const keys = projectIds.length > 0 ? await this.taskProjectRepository.findKeys(projectIds) : new Map<number, string>();
+        return tasks.map((task) => Object.assign(task, {
+            key: task.projectId ? formatTaskKey(keys.get(Number(task.projectId)), task.number) : null,
+        }));
+    }
+
+    async list (filters: { projectId?: number; phaseId?: number; status?: string }, user: Users): Promise<ExternalTask[]> {
         const caller = await this.loadCaller(user);
         const projectIds = await this.taskProjectRepository.findAccessibleProjectIds(caller);
         if (projectIds.length === 0 || (filters.projectId !== undefined && !projectIds.includes(filters.projectId))) {
             return [];
         }
-        return this.tasksRepository.findAllFiltered(filters, projectIds);
+        return this.withKeys(await this.tasksRepository.findAllFiltered(filters, projectIds));
     }
 
-    async listProjects (user: Users): Promise<{ id: number; name: string; phases: { id: number; name: string }[] }[]> {
+    /**
+     * One task by id or by a current or old Task key (`WEB-42`) of the
+     * token owner's Company. Unknown, another Company's and hidden tasks are 404.
+     */
+    async findOne (ref: string, user: Users): Promise<ExternalTask> {
+        const caller = await this.loadCaller(user);
+        const id = await this.tasksService.resolveReadableTaskId(ref, caller);
+        const task = await this.tasksRepository.findOne(id);
+        if (!task) {
+            throw new NotFoundException();
+        }
+        return (await this.withKeys([task]))[0];
+    }
+
+    async listProjects (user: Users): Promise<{ id: number; name: string; key: string; phases: { id: number; name: string }[] }[]> {
         const caller = await this.loadCaller(user);
         const projectIds = await this.taskProjectRepository.findAccessibleProjectIds(caller);
         if (projectIds.length === 0) {
@@ -78,7 +108,7 @@ export class ExternalTasksService {
         throw new NotFoundException(`TaskPhase ${phaseId} not found`);
     }
 
-    async create (dto: CreateExternalTaskDto, user: Users): Promise<Tasks> {
+    async create (dto: CreateExternalTaskDto, user: Users): Promise<ExternalTask> {
         const caller = await this.loadCaller(user);
         const phase = await this.taskPhaseRepository.findOne(dto.phaseId);
         if (!phase) {
@@ -106,7 +136,7 @@ export class ExternalTasksService {
 
         // TasksService.create sanitizes the body and forces the token owner as
         // author (createdBy/createdByName) and createdAt.
-        return this.tasksService.create({
+        const created = await this.tasksService.create({
             title: dto.title,
             description: dto.description ?? null,
             phaseId: dto.phaseId,
@@ -115,5 +145,6 @@ export class ExternalTasksService {
             assignessEmail: dto.assigneeEmail ?? null,
             taskUserAssignmentRelations: assigneeUserId !== undefined ? [{ userId: assigneeUserId }] : undefined,
         } as never, caller);
+        return (await this.withKeys([created]))[0];
     }
 }

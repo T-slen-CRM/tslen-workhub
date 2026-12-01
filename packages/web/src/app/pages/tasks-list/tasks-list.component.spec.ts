@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
+import { By } from '@angular/platform-browser';
+import { CdkDropList } from '@angular/cdk/drag-drop';
 
 import { TasksListComponent } from './tasks-list.component';
 import { DataService } from '../../services/data.service';
@@ -16,18 +18,24 @@ describe('TasksListComponent', () => {
     let fixture: ComponentFixture<TasksListComponent>;
     let taskWebSocketServiceSpy: jasmine.SpyObj<TaskWebSocketService>;
     let dataServiceSpy: jasmine.SpyObj<DataService>;
+    let routerSpy: jasmine.SpyObj<Router>;
+    let dialogSpy: jasmine.SpyObj<MatDialog>;
 
     beforeEach(async () => {
         taskWebSocketServiceSpy = jasmine.createSpyObj('TaskWebSocketService', ['sendMessage', 'getMessages']);
         taskWebSocketServiceSpy.getMessages.and.returnValue(new Subject<{ user: string; message: string }>().asObservable());
         dataServiceSpy = jasmine.createSpyObj('DataService', ['postData', 'getObservableData']);
+        routerSpy = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl'], { url: '/pages/tasks-list/1;title=Test%20Project' });
+        routerSpy.navigate.and.returnValue(Promise.resolve(true));
+        routerSpy.navigateByUrl.and.returnValue(Promise.resolve(true));
+        dialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
 
         await TestBed.configureTestingModule({
             imports: [TasksListComponent, TranslateModule.forRoot()],
             providers: [
                 { provide: DataService, useValue: dataServiceSpy },
-                { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate'], { url: '/pages/tasks-list/1;title=Test%20Project' }) },
-                { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
+                { provide: Router, useValue: routerSpy },
+                { provide: MatDialog, useValue: dialogSpy },
                 { provide: ActivatedRoute, useValue: { params: of({}) } },
                 { provide: TaskWebSocketService, useValue: taskWebSocketServiceSpy },
                 {
@@ -118,5 +126,97 @@ describe('TasksListComponent', () => {
         subject.complete();
 
         expect(component.isLoadingProject()).toBe(false);
+    });
+    describe('Task keys', () => {
+        const project = {
+            id: 1,
+            name: 'Test Project',
+            key: 'WEB',
+            taskProjectPermissions: [],
+            projectPhasesRelations: [{
+                id: 20,
+                phase: {
+                    id: 30,
+                    name: 'ToDo',
+                    tasks: [
+                        { id: 5, title: 'Fix login', number: 42, orderId: 0, taskUserAssignmentRelations: [] },
+                        { id: 6, title: 'Write docs', number: 43, orderId: 1, taskUserAssignmentRelations: [] },
+                    ],
+                },
+            }],
+        } as unknown as ITaskProject;
+        let openSpy: jasmine.Spy;
+
+        beforeEach(() => {
+            dataServiceSpy.getObservableData.and.callFake((path: string) =>
+                path === '/task-project/1' ? of(project) : throwError(() => ({ status: 404 })));
+            // The component's own imports provide MatDialog, so the open call is spied on the instance.
+            openSpy = spyOn(component.dialog, 'open').and.returnValue({ afterClosed: () => of(undefined) } as never);
+            fixture.detectChanges();
+        });
+
+        it('shows the Task key on every card', () => {
+            const keys = Array.from(fixture.nativeElement.querySelectorAll('.task-key')).map((el: Element) => el.textContent.trim());
+            expect(keys).toEqual(['WEB-42', 'WEB-43']);
+        });
+
+        it('taskKey is null for a task without a number', () => {
+            expect(component.taskKey({ id: 9, number: null } as ITask)).toBeNull();
+        });
+
+        it('filters the cards by Task key, ignoring case', () => {
+            component.searchQuery.set('web-43');
+            expect(component.matchesSearch(component.phases[0].tasks[0])).toBeFalse();
+            expect(component.matchesSearch(component.phases[0].tasks[1])).toBeTrue();
+        });
+
+        it('filters the cards by title too, and shows all of them for an empty query', () => {
+            component.searchQuery.set('login');
+            expect(component.phases[0].tasks.map((task) => component.matchesSearch(task))).toEqual([true, false]);
+            component.searchQuery.set('');
+            expect(component.phases[0].tasks.map((task) => component.matchesSearch(task))).toEqual([true, true]);
+        });
+
+        it('disables dragging while a search hides cards, so a drop never renumbers hidden ones', () => {
+            const lists = () => fixture.debugElement.queryAll(By.directive(CdkDropList)).map((el) => el.injector.get(CdkDropList));
+            expect(lists().length).toBeGreaterThan(0);
+            expect(lists().every((list) => !list.disabled)).toBeTrue();
+
+            component.searchQuery.set('web-42');
+            fixture.detectChanges();
+            expect(lists().every((list) => list.disabled)).toBeTrue();
+
+            component.searchQuery.set('  ');
+            fixture.detectChanges();
+            expect(lists().every((list) => !list.disabled)).toBeTrue();
+        });
+
+        it('opens a task of this board when its key is searched', () => {
+            component.searchQuery.set('WEB-42');
+            void component.openSearchedKey();
+
+            expect(openSpy).toHaveBeenCalledWith(jasmine.anything(), jasmine.objectContaining({
+                data: jasmine.objectContaining({ task: jasmine.objectContaining({ id: 5 }), taskKey: 'WEB-42' }),
+            }));
+        });
+
+        it('looks up a key that is not on this board and goes to the task\'s board', async () => {
+            dataServiceSpy.getObservableData.and.returnValue(of({ id: 77, key: 'APP-3', projectId: 2, projectName: 'App' }));
+            component.searchQuery.set('app-3');
+
+            await component.openSearchedKey();
+
+            expect(dataServiceSpy.getObservableData).toHaveBeenCalledWith('/tasks/key/APP-3');
+            expect(routerSpy.navigate).toHaveBeenCalledWith(['/pages/tasks-list/2', { title: 'App', task: 77 }]);
+        });
+
+        it('says so when no task has the searched key', async () => {
+            component.searchQuery.set('APP-404');
+
+            await component.openSearchedKey();
+
+            expect(component.searchNotFound()).toBeTrue();
+            expect(routerSpy.navigate).not.toHaveBeenCalled();
+        });
     });
 });

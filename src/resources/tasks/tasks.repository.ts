@@ -2,13 +2,25 @@ import { Tasks } from './entities/task.entity';
 import { TaskAttachments } from './entities/task-attachments.entity';
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
+import { DeepPartial, EntityManager, FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { TaskUserAssignmentRelation } from './entities/taskUserAssignment.entity';
 import { Caller } from '../../common/access/access.types';
 import { isSuperadmin } from '../../common/access/tenant.util';
 import { Users } from '../users/entities/users.entity';
 import { isUserActive } from '../users/utils/active-user-condition.util';
+import { NotFoundException } from '@nestjs/common';
+import { TaskProject } from '../task-project/entities/task-project.entity';
+import { TaskKeyAlias } from './entities/task-key-alias.entity';
+
+/** A stored/body projectId as a number, or null for a projectless task. */
+function toProjectId (value: unknown): number | null {
+    if (value === null || value === undefined || value === '') {
+        return null;
+    }
+    const id = Number(value);
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
 
 export interface TaskWriteFacts {
     /** Referenced user ids that are active users → their companyId. */
@@ -43,11 +55,69 @@ export class TasksRepository extends BaseAbstractRepository<Tasks> {
     ) {
         super(tasksRepository);
     }
+    /** A project task gets the next number of its Project (see allocateNumber); a body's own number is ignored. */
     async createOneWithRelations (creteTaskDto: CreateTaskDto): Promise<Tasks> {
         return await this.entityManager.transaction(async transactionalEntityManager => {
-            const task =  await transactionalEntityManager.save(Tasks, creteTaskDto);
+            const projectId = toProjectId(creteTaskDto.projectId);
+            const number = projectId !== null ? await this.allocateNumber(transactionalEntityManager, projectId) : null;
+            const task =  await transactionalEntityManager.save(Tasks, { ...(creteTaskDto as unknown as DeepPartial<Tasks>), number });
             return transactionalEntityManager.findOne(Tasks,{ where: { id: task.id } });
         });
+    }
+
+    /**
+     * Hands out the Project's next task number. The increment is a single
+     * `UPDATE ... SET "lastTaskNumber" = "lastTaskNumber" + 1`, whose row
+     * lock is held until the surrounding transaction ends, so concurrent
+     * creates in one Project get distinct numbers; the counter only goes
+     * up, so a number is never reused, even after a delete.
+     */
+    private async allocateNumber (manager: EntityManager, projectId: number): Promise<number> {
+        await manager.increment(TaskProject, { id: projectId }, 'lastTaskNumber', 1);
+        const project = await manager.findOne(TaskProject, {
+            select: { id: true, lastTaskNumber: true },
+            where: { id: projectId },
+            loadEagerRelations: false,
+        });
+        if (!project) {
+            throw new NotFoundException();
+        }
+        return Number(project.lastTaskNumber);
+    }
+
+    /**
+     * The task whose current or old Task key is `<projectKey>-<number>` in
+     * that Company; null when there is none. The Project is matched by its
+     * key or, after the one-time correction, its previous key. Access
+     * checks are the caller's job.
+     */
+    async findIdByKey (companyId: number, projectKey: string, number: number): Promise<number | null> {
+        const project = await this.entityManager.findOne(TaskProject, {
+            select: { id: true },
+            where: { companyId, key: projectKey },
+            loadEagerRelations: false,
+        }) ?? await this.entityManager.findOne(TaskProject, {
+            select: { id: true },
+            where: { companyId, previousKey: projectKey },
+            loadEagerRelations: false,
+        });
+        if (!project) {
+            return null;
+        }
+        const task = await this.entityManager.findOne(Tasks, {
+            select: { id: true },
+            where: { projectId: project.id, number },
+            loadEagerRelations: false,
+        });
+        if (task) {
+            return Number(task.id);
+        }
+        const alias = await this.entityManager.findOne(TaskKeyAlias, {
+            select: { id: true, taskId: true },
+            where: { projectId: project.id, number },
+            loadEagerRelations: false,
+        });
+        return alias ? Number(alias.taskId) : null;
     }
     /**
      * Writes each item's sanitized columns in one transaction (column
@@ -94,9 +164,34 @@ export class TasksRepository extends BaseAbstractRepository<Tasks> {
             claimableAttachmentIds: new Set(attachments.map((row) => Number(row.id))),
         };
     }
+    /**
+     * A task that changes Project takes the next number there (none when it
+     * becomes projectless) and its old key is kept as an alias (ADR 0005);
+     * otherwise the stored number stays, whatever the body says.
+     */
     async updateOneWithRelations (updateTaskDto: CreateTaskDto): Promise<Tasks> {
         return await this.entityManager.transaction(async transactionalEntityManager => {
-            const task =  await transactionalEntityManager.save(Tasks, updateTaskDto);
+            const id = Number(updateTaskDto.id);
+            const stored = await transactionalEntityManager.findOne(Tasks, {
+                select: { id: true, projectId: true, number: true },
+                where: { id },
+                loadEagerRelations: false,
+                // Held until the transaction ends: a concurrent move of the
+                // same task waits and then sees the new Project and number,
+                // instead of aliasing the same old key twice.
+                lock: { mode: 'pessimistic_write' },
+            });
+            const storedProjectId = toProjectId(stored?.projectId);
+            const storedNumber = stored?.number ?? null;
+            const projectId = toProjectId(updateTaskDto.projectId);
+            let number = storedNumber;
+            if (stored && projectId !== storedProjectId) {
+                if (storedProjectId !== null && storedNumber !== null) {
+                    await transactionalEntityManager.save(TaskKeyAlias, { taskId: id, projectId: storedProjectId, number: storedNumber });
+                }
+                number = projectId !== null ? await this.allocateNumber(transactionalEntityManager, projectId) : null;
+            }
+            const task =  await transactionalEntityManager.save(Tasks, { ...(updateTaskDto as unknown as DeepPartial<Tasks>), number });
             return transactionalEntityManager.findOne(Tasks,{ where: { id: task.id } });
         });
     }

@@ -52,7 +52,7 @@ describe('ExternalTasksService', () => {
 
             expect(callerService.load).toHaveBeenCalledWith(7);
             expect(tasksRepository.findAllFiltered).toHaveBeenCalledWith({ projectId: 3 }, [3, 4]);
-            expect(result).toBe(tasks);
+            expect(result).toEqual([{ id: 1, key: null }]);
         });
 
         it('returns [] without querying when the caller has no accessible projects', async () => {
@@ -78,7 +78,7 @@ describe('ExternalTasksService', () => {
 
     describe('listProjects', () => {
         it('passes the accessible project ids to findAllWithPhases', async () => {
-            const projects = [{ id: 7, name: 'Marketing', phases: [{ id: 14, name: 'ToDo' }] }];
+            const projects = [{ id: 7, name: 'Marketing', key: 'MAR', phases: [{ id: 14, name: 'ToDo' }] }];
             taskProjectRepository.findAccessibleProjectIds.mockResolvedValue([7]);
             taskProjectRepository.findAllWithPhases.mockResolvedValue(projects);
 
@@ -124,6 +124,16 @@ describe('ExternalTasksService', () => {
             }), caller);
             expect(tasksService.create.mock.calls[0][0]).not.toHaveProperty('taskProjectPermissions');
             expect(result).toBe(created);
+        });
+
+        it('answers the created task with its Task key', async () => {
+            tasksService.create.mockResolvedValue({ id: 1, projectId: 9, number: 12 } as Tasks);
+            taskProjectRepository.findKeys.mockResolvedValue(new Map([[9, 'WEB']]));
+
+            const result = await service.create({ title: 'New task', phaseId: 5 } as never, user);
+
+            expect(taskProjectRepository.findKeys).toHaveBeenCalledWith([9]);
+            expect(result.key).toBe('WEB-12');
         });
 
         it('passes through an explicit priority instead of defaulting it', async () => {

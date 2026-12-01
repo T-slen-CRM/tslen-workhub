@@ -19,6 +19,8 @@ import { ErrorService } from '../../src/common/services/error/error.service';
 import { AuditLogService, ITaskHistoryEntry } from '../../src/resources/audit-log/audit-log.service';
 import { TaskProjectRepository } from '../../src/resources/task-project/task-project.repository';
 import { APP_GUARD } from '@nestjs/core';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { AccessEvaluator } from '../../src/common/access/access-evaluator.service';
 
 describe('TasksController (e2e)', () => {
     let app: INestApplication;
@@ -30,7 +32,7 @@ describe('TasksController (e2e)', () => {
         agent: null,
     }];
     const mockedUserObject = mockUser;
-    const caller = {
+    const caller: { id: number; role: typeof mockedUserObject.role; companyId: number | null; email: string } = {
         id: mockedUserObject.id,
         role: mockedUserObject.role,
         companyId: mockedUserObject.companyId,
@@ -43,14 +45,22 @@ describe('TasksController (e2e)', () => {
         req.caller = caller;
         return true;
     } };
-    let tasksRepository: { findAllForCaller: jest.Mock; saveAttachments: jest.Mock };
-    let taskProjectRepository: { findAccessibleProjectIds: jest.Mock };
+    let tasksRepository: { findAllForCaller: jest.Mock; saveAttachments: jest.Mock; findIdByKey: jest.Mock; findOne: jest.Mock };
+    let taskProjectRepository: { findAccessibleProjectIds: jest.Mock; findOne: jest.Mock };
+    let accessEvaluator: { authorize: jest.Mock };
     beforeEach(async () => {
         tasksRepository = {
             findAllForCaller: jest.fn(() => [mockedTask]),
             saveAttachments: jest.fn((attachments) => attachments),
+            findIdByKey: jest.fn(async () => null),
+            findOne: jest.fn(async () => mockedTask),
         };
-        taskProjectRepository = { findAccessibleProjectIds: jest.fn(() => [3]) };
+        taskProjectRepository = {
+            findAccessibleProjectIds: jest.fn(() => [3]),
+            findOne: jest.fn(async () => ({ id: 3, companyId: mockedUserObject.companyId, name: 'Website', key: 'WEB' })),
+        };
+        accessEvaluator = { authorize: jest.fn(async () => ({ companyId: mockedUserObject.companyId })) };
+        caller.companyId = mockedUserObject.companyId;
         const moduleFixture: TestingModule = await Test
             .createTestingModule({
                 controllers: [TasksController],
@@ -60,12 +70,14 @@ describe('TasksController (e2e)', () => {
                         useValue: {
                             findAll: jest.fn(() => [mockedTask]),
                             findAllForCaller: tasksRepository.findAllForCaller,
-                            findOne: jest.fn(() => mockedTask),
+                            findOne: tasksRepository.findOne,
+                            findIdByKey: tasksRepository.findIdByKey,
                             deleteAttachment: jest.fn(() => undefined),
                             saveAttachments: tasksRepository.saveAttachments
                         },
                     },
                     { provide: TaskProjectRepository, useValue: taskProjectRepository },
+                    { provide: AccessEvaluator, useValue: accessEvaluator },
                     {
                         provide: SlackService,
                         useValue: {
@@ -172,5 +184,58 @@ describe('TasksController (e2e)', () => {
         await request(app.getHttpServer())
             .delete('/tasks/delete-attachment/2')
             .expect(200);
+    });
+    describe('/tasks/key/:key (GET)', () => {
+        beforeEach(() => {
+            tasksRepository.findOne.mockResolvedValue({ id: 1, title: 'test1', projectId: 3, number: 42 });
+        });
+
+        it('finds the task by its Task key in the Caller\'s Company, ignoring case', async () => {
+            tasksRepository.findIdByKey.mockResolvedValue(1);
+            await request(app.getHttpServer())
+                .get('/tasks/key/web-42')
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body).toEqual({ id: 1, key: 'WEB-42', projectId: 3, projectName: 'Website' });
+                });
+            expect(tasksRepository.findIdByKey).toHaveBeenCalledWith(mockedUserObject.companyId, 'WEB', 42);
+            expect(accessEvaluator.authorize).toHaveBeenCalledWith(caller, 'task', 'read', 1);
+        });
+
+        it('an old key of a moved task leads to it and answers its current key', async () => {
+            tasksRepository.findIdByKey.mockResolvedValue(1);
+            tasksRepository.findOne.mockResolvedValue({ id: 1, title: 'test1', projectId: 3, number: 43 });
+            await request(app.getHttpServer())
+                .get('/tasks/key/APP-7')
+                .expect(200)
+                .expect(({ body }) => expect(body.key).toBe('WEB-43'));
+        });
+
+        it('an unknown key (or another Company\'s) → 404', async () => {
+            await request(app.getHttpServer()).get('/tasks/key/WEB-42').expect(404);
+        });
+
+        it('a key of a Project the Caller can\'t see → 404, not 403', async () => {
+            tasksRepository.findIdByKey.mockResolvedValue(1);
+            accessEvaluator.authorize.mockRejectedValue(new ForbiddenException());
+            await request(app.getHttpServer()).get('/tasks/key/WEB-42').expect(404);
+        });
+
+        it('a task the access check doesn\'t find → 404', async () => {
+            tasksRepository.findIdByKey.mockResolvedValue(1);
+            accessEvaluator.authorize.mockRejectedValue(new NotFoundException());
+            await request(app.getHttpServer()).get('/tasks/key/WEB-42').expect(404);
+        });
+
+        it('something that is not a Task key → 404, nothing looked up', async () => {
+            await request(app.getHttpServer()).get('/tasks/key/42').expect(404);
+            expect(tasksRepository.findIdByKey).not.toHaveBeenCalled();
+        });
+
+        it('a Caller without a Company resolves no key → 404', async () => {
+            caller.companyId = null;
+            await request(app.getHttpServer()).get('/tasks/key/WEB-42').expect(404);
+            expect(tasksRepository.findIdByKey).not.toHaveBeenCalled();
+        });
     });
 });

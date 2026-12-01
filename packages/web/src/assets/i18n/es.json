@@ -125,6 +125,11 @@
   },
   "task_project": {
     "project_name": "Nombre del proyecto",
+    "key": "Clave del proyecto",
+    "key_hint": "2-6 letras latinas, el prefijo de cada clave de tarea (p. ej. WEB-42). No se puede cambiar después.",
+    "key_hint_changeable": "Generada a partir del nombre del proyecto. Un administrador de la empresa puede corregirla una vez.",
+    "key_hint_fixed": "La clave del proyecto es fija.",
+    "key_invalid": "Usa de 2 a 6 letras latinas.",
     "private": "Privado",
     "description": "Descripción",
     "channel": "Canal de notificaciones en Slack",
@@ -134,6 +139,8 @@
     "name": "Nombre"
   },
   "task": {
+    "search": "Buscar por clave de tarea o título",
+    "key_not_found": "No hay ninguna tarea con esta clave",
     "button": {
       "edit": "Editar",
       "members": "Miembros",

@@ -10,6 +10,22 @@
 @if (activeTab() === 'activity') {
 <app-project-activity [projectId]="projectId" [tasks]="activityTasks()" />
 } @else {
+<div class="task-search">
+  <mat-form-field appearance="outline" class="task-search-field" subscriptSizing="dynamic">
+    <mat-icon matPrefix>search</mat-icon>
+    <input
+      matInput
+      type="search"
+      [placeholder]="'task.search' | translate"
+      [value]="searchQuery()"
+      (input)="onSearchInput($any($event.target).value)"
+      (keydown.enter)="openSearchedKey()"
+    />
+    @if (searchNotFound()) {
+    <mat-hint class="task-search-not-found">{{ 'task.key_not_found' | translate }}</mat-hint>
+    }
+  </mat-form-field>
+</div>
 <div cdkDropListGroup class="list-drop-group">
   @if (isLoadingProject()) {
   <div class="loading-div">
@@ -81,12 +97,21 @@
         id="{{ list.id }}"
         cdkDropList
         [cdkDropListData]="list.tasks"
+        [cdkDropListDisabled]="searchActive()"
         class="one-list"
         (cdkDropListDropped)="drop($event)"
       >
         <div>
           @for (item of list.tasks; track item.id){
-          <div class="list-box" [class.list-box--muted]="list.isMuted" cdkDrag>
+          <div
+            class="list-box"
+            [class.list-box--muted]="list.isMuted"
+            [class.list-box--hidden]="!matchesSearch(item)"
+            cdkDrag
+          >
+            @if (taskKey(item); as key) {
+            <span class="task-key">{{ key }}</span>
+            }
             @if (item.priority) {
             <div class="tags">
               <span id="{{ item.priority }}" class="tag">{{

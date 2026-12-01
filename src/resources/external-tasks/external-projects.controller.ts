@@ -12,7 +12,7 @@ export class ExternalProjectsController {
     constructor (private readonly externalTasksService: ExternalTasksService) {}
 
     @Get()
-    findAll (@User() user: Users): Promise<{ id: number; name: string; phases: { id: number; name: string }[] }[]> {
+    findAll (@User() user: Users): Promise<{ id: number; name: string; key: string; phases: { id: number; name: string }[] }[]> {
         return this.externalTasksService.listProjects(user);
     }
 }

@@ -258,3 +258,23 @@ div.list-drop-group {
     background-color: var(--mat-sys-surface-container-high);
   }
 }
+
+.task-search {
+  padding: 0 16px;
+}
+.task-search-field {
+  width: 100%;
+  max-width: 360px;
+}
+.task-search-not-found {
+  color: var(--mat-sys-error);
+}
+.task-key {
+  display: block;
+  font-size: 12px;
+  font-family: monospace;
+  opacity: 0.7;
+}
+.list-box--hidden {
+  display: none;
+}

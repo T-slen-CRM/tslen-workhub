@@ -41,8 +41,9 @@ export class TaskProjectController {
         @Body() updateTaskProjectDto: UpdateTaskProjectDto,
     ): Promise<TaskProject> {
         // A superadmin acts as the admin of the project's company.
-        const level = owner ? effectiveProjectLevel(effectiveCaller(caller, owner) ?? caller, owner) : null;
-        return this.taskProjectService.update(id, updateTaskProjectDto, level);
+        const asCaller = owner ? effectiveCaller(caller, owner) ?? caller : caller;
+        const level = owner ? effectiveProjectLevel(asCaller, owner) : null;
+        return this.taskProjectService.update(id, updateTaskProjectDto, level, asCaller);
     }
 
     @Delete(':id')

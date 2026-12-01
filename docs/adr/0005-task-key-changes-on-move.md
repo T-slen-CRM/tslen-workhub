@@ -15,3 +15,4 @@ Tasks get readable keys such as `WEB-42`, made of the Project key and a number t
 
 - Looking up a task by key has to check aliases as well as current keys, and an alias must never be reissued.
 - Two Companies can both have `WEB-42`; a key only means something inside one Company.
+- A generated key that is corrected once keeps its old key as an alias for that Project, so its Task keys keep resolving and the old key is never given to another Project of the Company.

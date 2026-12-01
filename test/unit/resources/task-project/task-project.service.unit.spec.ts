@@ -1,6 +1,6 @@
 import { TaskProjectService } from '../../../../src/resources/task-project/task-project.service';
 import { TestBed } from '@automock/jest';
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Role } from '@tslen-workhub/shared';
 import { Caller } from '../../../../src/common/access/access.types';
 import { TaskProjectRepository } from '../../../../src/resources/task-project/task-project.repository';
@@ -49,14 +49,14 @@ describe('TaskProjectService', () => {
         const saved = () => repository.create.mock.calls[0][0] as Partial<TaskProject>;
 
         it('loads the write context for the caller\'s company and the referenced users', async () => {
-            await service.create({ name: 'p', taskProjectPermissions: [{ userId: 8 }] } as unknown as CreateTaskProjectDto, caller);
+            await service.create({ name: 'p', key: 'PRJ', taskProjectPermissions: [{ userId: 8 }] } as unknown as CreateTaskProjectDto, caller);
             expect(repository.loadWriteContext).toHaveBeenCalledWith(null, 4, [8]);
         });
 
         it("forces the caller's company and drops body companyId/id/tasks", async () => {
-            await service.create({ name: 'p', companyId: 99, id: 5, tasks: [{ id: 500 }] } as unknown as CreateTaskProjectDto, caller);
+            await service.create({ name: 'p', key: 'PRJ', companyId: 99, id: 5, tasks: [{ id: 500 }] } as unknown as CreateTaskProjectDto, caller);
             expect(saved()).toEqual({
-                name: 'p',
+                name: 'p', key: 'PRJ', keyChangeable: false,
                 companyId: 4,
                 taskProjectPermissions: [{ userId: 7, permission: 'admin' }],
             });
@@ -64,7 +64,7 @@ describe('TaskProjectService', () => {
 
         it('adds the caller as project admin when missing', async () => {
             await service.create({
-                name: 'p',
+                name: 'p', key: 'PRJ',
                 taskProjectPermissions: [{ userId: 8, permission: 'read' }],
             } as unknown as CreateTaskProjectDto, caller);
             expect(saved().taskProjectPermissions).toEqual([
@@ -75,7 +75,7 @@ describe('TaskProjectService', () => {
 
         it('raises an existing lower caller entry to admin without duplicating it', async () => {
             await service.create({
-                name: 'p',
+                name: 'p', key: 'PRJ',
                 taskProjectPermissions: [{ userId: 7, permission: 'read' }, { userId: 8, permission: null }],
             } as unknown as CreateTaskProjectDto, caller);
             expect(saved().taskProjectPermissions).toEqual([
@@ -86,7 +86,7 @@ describe('TaskProjectService', () => {
 
         it('strips ids and nested objects from every nested entry', async () => {
             await service.create({
-                name: 'p',
+                name: 'p', key: 'PRJ',
                 taskProjectPermissions: [{ id: 50, projectId: 2, userId: 8, permission: 'write', project: { id: 2 } }],
                 phases: [{ id: 70, name: 'ToDo', tasks: [{ id: 500 }] }],
             } as unknown as CreateTaskProjectDto, caller);
@@ -96,14 +96,14 @@ describe('TaskProjectService', () => {
 
         it('403 and nothing saved for a permission user of another company', async () => {
             await expect(service.create({
-                name: 'p', taskProjectPermissions: [{ userId: 99 }],
+                name: 'p', key: 'PRJ', taskProjectPermissions: [{ userId: 99 }],
             } as unknown as CreateTaskProjectDto, caller)).rejects.toBeInstanceOf(ForbiddenException);
             expect(repository.create).not.toHaveBeenCalled();
         });
 
         it('403 and nothing saved for a relation referencing an existing phase', async () => {
             await expect(service.create({
-                name: 'p', projectPhasesRelations: [{ phaseId: 30 }],
+                name: 'p', key: 'PRJ', projectPhasesRelations: [{ phaseId: 30 }],
             } as unknown as CreateTaskProjectDto, caller)).rejects.toBeInstanceOf(ForbiddenException);
             expect(repository.create).not.toHaveBeenCalled();
         });
@@ -252,7 +252,7 @@ describe('TaskProjectService', () => {
 
         it('create returns getOneWithRelations(newId)', async () => {
             repository.create.mockResolvedValue({ id: 1 } as TaskProject);
-            const result = await service.create({ name: 'p' } as unknown as CreateTaskProjectDto, caller);
+            const result = await service.create({ name: 'p', key: 'PRJ' } as unknown as CreateTaskProjectDto, caller);
             expect(repository.getOneWithRelations).toHaveBeenCalledWith(1);
             expect(result).toBe(reloaded);
         });
@@ -267,7 +267,7 @@ describe('TaskProjectService', () => {
         it('resyncs the new project room after create, so the creator joins it', async () => {
             repository.loadWriteContext.mockResolvedValue(context());
             repository.create.mockResolvedValue({ id: 6 } as TaskProject);
-            await service.create({ name: 'p' } as unknown as CreateTaskProjectDto, caller);
+            await service.create({ name: 'p', key: 'PRJ' } as unknown as CreateTaskProjectDto, caller);
             expect(gateway.resyncProjectRoom).toHaveBeenCalledWith(6);
         });
 
@@ -294,6 +294,37 @@ describe('TaskProjectService', () => {
             repository.getForCaller.mockResolvedValue([{ id: 1 } as TaskProject]);
             await expect(service.findAll(caller)).resolves.toEqual([{ id: 1 }]);
             expect(repository.getForCaller).toHaveBeenCalledWith(caller);
+        });
+    });
+
+    describe('Project key races', () => {
+        // What the pg driver raises (TypeORM's QueryFailedError copies code/constraint) when two
+        // writes pass isKeyTaken at once and the unique index rejects the second.
+        const uniqueViolation = (constraint: string) => Object.assign(new Error('duplicate key value'), { code: '23505', constraint });
+        const admin: Caller = { ...caller, role: Role.Admin };
+
+        beforeEach(() => {
+            repository.loadWriteContext.mockResolvedValue(context({ projectId: 1 }));
+            repository.isKeyTaken.mockResolvedValue(false);
+        });
+
+        it('a create losing the race on the key index → 409', async () => {
+            repository.create.mockRejectedValue(uniqueViolation('taskProject_companyId_key_uq'));
+            await expect(service.create({ name: 'p', key: 'PRJ' } as unknown as CreateTaskProjectDto, caller))
+                .rejects.toBeInstanceOf(ConflictException);
+        });
+
+        it('a key correction losing the race on the previous-key index → 409', async () => {
+            repository.findOne.mockResolvedValue({ id: 1, companyId: 4, name: 'p', key: 'PRJ', keyChangeable: true } as TaskProject);
+            repository.save.mockRejectedValue(uniqueViolation('taskProject_companyId_previousKey_uq'));
+            await expect(service.update(1, { key: 'APP' } as unknown as UpdateTaskProjectDto, 'admin', admin))
+                .rejects.toBeInstanceOf(ConflictException);
+        });
+
+        it('any other database error is passed on unchanged', async () => {
+            const other = uniqueViolation('some_other_uq');
+            repository.create.mockRejectedValue(other);
+            await expect(service.create({ name: 'p', key: 'PRJ' } as unknown as CreateTaskProjectDto, caller)).rejects.toBe(other);
         });
     });
 });

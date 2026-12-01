@@ -3,7 +3,12 @@ import {
   Inject,
   OnInit,
   ChangeDetectionStrategy,
+  DestroyRef,
+  inject,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { normalizeProjectKey, Role, suggestProjectKey } from '@tslen-workhub/shared';
 
 import {
   FormBuilder,
@@ -54,6 +59,13 @@ export class TaskProjectCreateEditComponent implements OnInit {
   public incomingProject: ITaskProject;
   public deleteDisabled: boolean;
   private authData: AuthData = this.authService.authDataSignal();
+  private readonly destroyRef = inject(DestroyRef);
+  /** Whether the Project key can still be set here: always on create, once (Company admin, generated key) on edit. */
+  public readonly keyEditable = signal(true);
+  /** Whether the edited key is a generated one that can be corrected once. */
+  public readonly keyChangeable = signal(false);
+  /** Set once the user types a key, so the name stops overwriting it with a suggestion. */
+  private keyTypedByHand = false;
 
   constructor(
     public dialog: MatDialog,
@@ -68,9 +80,31 @@ export class TaskProjectCreateEditComponent implements OnInit {
     if (this.data && this.data.project) {
       this.incomingProject = this.data.project;
       this.form.patchValue(this.data.project);
+      // A Project key is fixed once set; only a generated one can be
+      // corrected, once, by a Company admin (the backend enforces the same).
+      const isCompanyAdmin =
+        this.authData.role === Role.Admin ||
+        this.authData.role === Role.Superadmin;
+      this.keyChangeable.set(Boolean(this.incomingProject.keyChangeable));
+      this.keyEditable.set(this.keyChangeable() && isCompanyAdmin);
+      if (!this.keyEditable()) {
+        this.form.get('key').disable();
+      }
     } else {
       this.deleteDisabled = true;
+      this.form
+        .get('name')
+        .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((name: string) => {
+          if (!this.keyTypedByHand) {
+            this.form.get('key').setValue(suggestProjectKey(name));
+          }
+        });
     }
+  }
+
+  onKeyInput() {
+    this.keyTypedByHand = true;
   }
 
   closeDialog(action: string, result: any) {
@@ -89,6 +123,10 @@ export class TaskProjectCreateEditComponent implements OnInit {
       // isPrivate is stored as an int (0/1) column, but the checkbox's
       // change event emits a real boolean once the user has toggled it.
       const value = { ...this.form.value, isPrivate: this.form.value.isPrivate ? 1 : 0 };
+      // A disabled (fixed) key is left out, so the stored key is never touched.
+      if (this.form.get('key').enabled) {
+        value.key = normalizeProjectKey(this.form.get('key').value);
+      }
       if (this.incomingProject) {
         this.closeDialog('edit', value);
       } else {
@@ -108,6 +146,10 @@ export class TaskProjectCreateEditComponent implements OnInit {
       id: null,
       userId: this.authData.id,
       name: ['', Validators.required],
+      key: [
+        '',
+        [Validators.required, Validators.pattern(/^[A-Za-z]{2,6}$/)],
+      ],
       isPrivate: [0],
       logo: 'not_interested',
       members: '',

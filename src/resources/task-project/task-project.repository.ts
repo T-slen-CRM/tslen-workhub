@@ -1,6 +1,6 @@
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository, SelectQueryBuilder } from 'typeorm';
+import { In, IsNull, Not, Repository, SelectQueryBuilder } from 'typeorm';
 import { ProjectPermissionLevel, Role } from '@tslen-workhub/shared';
 import { TaskProject } from './entities/task-project.entity';
 import { activeUserCondition } from '../users/utils/active-user-condition.util';
@@ -34,6 +34,33 @@ export class TaskProjectRepository extends BaseAbstractRepository<TaskProject>{
             .leftJoinAndSelect('taskProjectPermission.user', 'user', activeUserCondition('user'));
         this.scopeToCaller(qb, caller);
         return await qb.getMany();
+    }
+
+    /**
+     * Whether another Project of the Company (not `exceptProjectId`) already
+     * has this key, as its key or as a corrected-away previous key: an old
+     * key keeps resolving, so it is never given to a second Project.
+     */
+    public async isKeyTaken (companyId: number | null, key: string, exceptProjectId: number | null): Promise<boolean> {
+        const scope = {
+            companyId: companyId ?? IsNull(),
+            ...(exceptProjectId === null ? {} : { id: Not(exceptProjectId) }),
+        };
+        return this.taskProjectRepository.exists({ where: [{ ...scope, key }, { ...scope, previousKey: key }] });
+    }
+
+    /** Project key per Project id, for building Task keys. */
+    public async findKeys (projectIds: number[]): Promise<Map<number, string>> {
+        const ids = [...new Set(projectIds)];
+        if (ids.length === 0) {
+            return new Map();
+        }
+        const rows = await this.taskProjectRepository.find({
+            select: { id: true, key: true },
+            where: { id: In(ids) },
+            loadEagerRelations: false,
+        });
+        return new Map(rows.map((row) => [Number(row.id), row.key]));
     }
 
     /** Ids of the projects `getForCaller` would return. */
@@ -196,7 +223,7 @@ export class TaskProjectRepository extends BaseAbstractRepository<TaskProject>{
             .getOne();
     }
     /** Projects (with phases) limited to `projectIds`. */
-    async findAllWithPhases (projectIds: number[]): Promise<{ id: number; name: string; phases: { id: number; name: string }[] }[]> {
+    async findAllWithPhases (projectIds: number[]): Promise<{ id: number; name: string; key: string; phases: { id: number; name: string }[] }[]> {
         if (projectIds.length === 0) {
             return [];
         }
@@ -210,6 +237,7 @@ export class TaskProjectRepository extends BaseAbstractRepository<TaskProject>{
         return projects.map((project) => ({
             id: project.id,
             name: project.name,
+            key: project.key,
             phases: (project.projectPhasesRelations || []).map((relation) => ({
                 id: relation.phase.id,
                 name: relation.phase.name,

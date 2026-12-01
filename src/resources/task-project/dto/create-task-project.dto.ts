@@ -15,6 +15,12 @@ export class CreateTaskProjectDto {
     @IsOptional()
         name: string | null;
 
+    // Project key (2-6 uppercase Latin letters, unique within the Company);
+    // required on create, checked by TaskProjectService.
+    @IsString()
+    @IsOptional()
+        key?: string;
+
     @IsString()
     @IsOptional()
         logo: string | null;

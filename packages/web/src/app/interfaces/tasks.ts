@@ -5,6 +5,10 @@ export interface ITaskProject {
     id: number;
     companyId: number;
     name: string;
+    // Project key (2-6 uppercase Latin letters), the prefix of its Task keys.
+    key: string;
+    // Only a generated key not yet corrected can be changed (once, by a Company admin).
+    keyChangeable?: boolean;
     // Stored as 0/1 (an int column, not a boolean one) - see
     // packages/shared/src/task.ts's TaskProject.isPrivate.
     isPrivate: number;
@@ -42,6 +46,8 @@ export interface ITask{
     taskAttachments?: TaskAttachment[] | null;
     phaseId: number;
     projectId: number;
+    // Per-Project number of the Task key (`WEB-42`); null for a projectless task.
+    number?: number | null;
     actorUserId?: number;
     phaseName?: string;
     projectName?: string;

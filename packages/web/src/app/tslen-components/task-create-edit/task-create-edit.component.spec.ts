@@ -62,6 +62,26 @@ describe('TaskCreateEditComponent', () => {
     expect(autocomplete.componentInstance.nameOfList).toBe('task.form.assignee');
   });
 
+  describe('Task key', () => {
+    it('shows the Task key of an existing task in the header', async () => {
+      await recreateWith({
+        task: { id: 7, title: 'Existing', description: '', taskUserAssignmentRelations: [] },
+        taskKey: 'WEB-42',
+        projectMembers: [], phaseList: [{ id: 1, name: 'To Do' }], slackChannelAlert: false,
+      });
+      fixture.detectChanges();
+
+      const key = fixture.nativeElement.querySelector('.task-dialog-key');
+      expect(key?.textContent.trim()).toBe('WEB-42');
+    });
+
+    it('shows no key for a task that is not saved yet', () => {
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.task-dialog-key')).toBeNull();
+    });
+  });
+
   describe('description preview/edit toggle', () => {
     const existingTaskData = {
       task: { id: 7, title: 'Existing', description: '<p>Some description</p>', taskUserAssignmentRelations: [] },

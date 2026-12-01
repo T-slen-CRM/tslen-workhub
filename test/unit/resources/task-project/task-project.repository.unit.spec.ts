@@ -1,4 +1,4 @@
-import { Repository } from 'typeorm';
+import { FindOperator, Repository } from 'typeorm';
 import { TestBed } from '@automock/jest';
 import { TaskProjectRepository } from '../../../../src/resources/task-project/task-project.repository';
 import { TaskProject } from '../../../../src/resources/task-project/entities/task-project.entity';
@@ -69,12 +69,13 @@ describe('TaskProjectRepository', () => {
         expect(repository.findByPhaseId).toHaveBeenCalledWith(5);
         expect(result).toEqual(mockedTaskProject);
     });
-    it('should call findAllWithPhases', async () => {
-        const mockResponse = [{ id: 1, name: 'test', phases: [{ id: 5, name: 'ToDo' }] }];
-        jest.spyOn(repository, 'findAllWithPhases').mockResolvedValue(mockResponse);
-        const result = await repository.findAllWithPhases([1]);
-        expect(repository.findAllWithPhases).toHaveBeenCalledWith([1]);
-        expect(result).toEqual(mockResponse);
+    it('findAllWithPhases answers each Project with its key and ordered phases', async () => {
+        const { repository: testRepository } = buildRepository([
+            { id: 1, name: 'Website', key: 'WEB', projectPhasesRelations: [{ phase: { id: 5, name: 'ToDo' } }] },
+        ]);
+        await expect(testRepository.findAllWithPhases([1])).resolves.toEqual([
+            { id: 1, name: 'Website', key: 'WEB', phases: [{ id: 5, name: 'ToDo' }] },
+        ]);
     });
 
     describe('excludes inactive/fired users from embedded permission/assignee lists', () => {
@@ -298,6 +299,57 @@ describe('TaskProjectRepository', () => {
             const { repository: testRepository, createQueryBuilder } = buildRepository([{ id: 3 }]);
             await expect(testRepository.findAccessibleProjectIds(noCompanyCaller)).resolves.toEqual([]);
             expect(createQueryBuilder).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Project keys', () => {
+        type Row = { id: number; companyId: number | null; key: string; previousKey: string | null };
+        const rows: Row[] = [
+            { id: 1, companyId: 4, key: 'WEB', previousKey: null },
+            { id: 2, companyId: 5, key: 'APP', previousKey: 'PRJ' },
+        ];
+        // Applies the equality / Not / In / IsNull `where` shapes the repository sends.
+        const matches = (row: Row, where: Record<string, unknown>) => Object.entries(where).every(([field, condition]) => {
+            const value = row[field as keyof Row];
+            if (condition instanceof FindOperator) {
+                if (condition.type === 'not') {
+                    return value !== condition.value;
+                }
+                if (condition.type === 'in') {
+                    return (condition.value as unknown[]).includes(value);
+                }
+                if (condition.type === 'isNull') {
+                    return value === null;
+                }
+                throw new Error(`Unsupported FindOperator in test fake: ${condition.type}`);
+            }
+            return value === condition;
+        });
+        const keyRepository = () => new TaskProjectRepository({
+            exists: jest.fn(async ({ where }) => rows.some((row) => [].concat(where).some((clause) => matches(row, clause)))),
+            find: jest.fn(async ({ where }) => rows.filter((row) => matches(row, where))),
+        } as unknown as Repository<TaskProject>);
+
+        it('a key is taken only within its own Company', async () => {
+            await expect(keyRepository().isKeyTaken(4, 'WEB', null)).resolves.toBe(true);
+            await expect(keyRepository().isKeyTaken(5, 'WEB', null)).resolves.toBe(false);
+        });
+
+        it('a Project does not collide with its own key', async () => {
+            await expect(keyRepository().isKeyTaken(4, 'WEB', 1)).resolves.toBe(false);
+            await expect(keyRepository().isKeyTaken(4, 'WEB', 3)).resolves.toBe(true);
+        });
+
+        it('a corrected-away key stays taken in its Company, so it is never reissued', async () => {
+            await expect(keyRepository().isKeyTaken(5, 'PRJ', null)).resolves.toBe(true);
+            await expect(keyRepository().isKeyTaken(5, 'PRJ', 3)).resolves.toBe(true);
+            await expect(keyRepository().isKeyTaken(4, 'PRJ', null)).resolves.toBe(false);
+        });
+
+        it('findKeys maps Project ids to their keys', async () => {
+            await expect(keyRepository().findKeys([1, 2, 1])).resolves.toEqual(new Map([[1, 'WEB'], [2, 'APP']]));
+            await expect(keyRepository().findKeys([1])).resolves.toEqual(new Map([[1, 'WEB']]));
+            await expect(keyRepository().findKeys([])).resolves.toEqual(new Map());
         });
     });
 });

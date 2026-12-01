@@ -15,6 +15,7 @@ import { TaskPriority, TaskStatus } from '@tslen-workhub/shared';
 
 @Index("tasks_taskPhase_id_fk", ["phaseId"], {})
 @Index("tasks_taskProject_id_fk", ["projectId"], {})
+@Index("tasks_projectId_number_uq", ["projectId", "number"], { unique: true })
 @Entity({ name: "tasks", orderBy: { orderId: "ASC" } })
 export class Tasks {
   @PrimaryGeneratedColumn({ type: "int", name: "id" })
@@ -62,6 +63,10 @@ export class Tasks {
       default: '0'
   })
       orderId: number | null;
+
+  /** Per-Project number of the Task key (`WEB-42`); null for a projectless task. */
+  @Column("int", { name: "number", nullable: true })
+      number: number | null;
 
   @Column("enum", {
       name: "status",

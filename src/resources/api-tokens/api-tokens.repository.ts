@@ -22,6 +22,10 @@ export class ApiTokensRepository extends BaseAbstractRepository<ApiToken> {
         return this.apiTokensRepository.findOne({ where: { token: hash } });
     }
 
+    markRevoked (id: number): Promise<void> {
+        return this.apiTokensRepository.update(id, { revokedAt: new Date() }).then(() => undefined);
+    }
+
     touchLastUsed (id: number): Promise<void> {
         return this.apiTokensRepository.update(id, { lastUsedAt: new Date() }).then(() => undefined);
     }

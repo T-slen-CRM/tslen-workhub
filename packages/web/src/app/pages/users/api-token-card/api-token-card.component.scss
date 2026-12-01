@@ -94,3 +94,47 @@
   font-size: 0.85rem;
   color: var(--mat-sys-on-surface-variant);
 }
+
+.token-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  mat-form-field {
+    flex: 0 1 160px;
+  }
+
+  .token-form-name {
+    flex: 1 1 220px;
+  }
+
+  .generate-btn {
+    margin-top: 8px;
+  }
+}
+
+.token-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.token-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.token-badge-off {
+  border-color: var(--mat-sys-error);
+  color: var(--mat-sys-error);
+}
+
+.token-inactive .token-name {
+  color: var(--mat-sys-on-surface-variant);
+}

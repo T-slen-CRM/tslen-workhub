@@ -4,6 +4,7 @@ import { ApiTokensService } from '../../../../src/resources/api-tokens/api-token
 import { ApiToken } from '../../../../src/resources/api-tokens/entities/api-token.entity';
 import { Users } from '../../../../src/resources/users/entities/users.entity';
 import { mockUser } from '../../../shared/users';
+import { ApiTokenScope } from '@tslen-workhub/shared';
 
 describe('ApiTokensController', () => {
     let controller: ApiTokensController;
@@ -17,12 +18,13 @@ describe('ApiTokensController', () => {
 
     describe('create', () => {
         it('creates a token for the authenticated user', async () => {
-            const created = { id: 1, name: 'CI', token: 'abc123', createdAt: new Date() };
+            const created = { id: 1, name: 'CI', token: 'abc123', scope: ApiTokenScope.ReadOnly, createdAt: new Date(), expiresAt: null };
             service.createToken.mockResolvedValue(created);
+            const dto = { name: 'CI', scope: ApiTokenScope.ReadOnly };
 
-            const result = await controller.create({ name: 'CI' }, mockUser as unknown as Users);
+            const result = await controller.create(dto, mockUser as unknown as Users);
 
-            expect(service.createToken).toHaveBeenCalledWith(mockUser, 'CI');
+            expect(service.createToken).toHaveBeenCalledWith(mockUser, dto);
             expect(result).toBe(created);
         });
     });

@@ -16,7 +16,7 @@ export class ApiTokensController {
         @Body() createApiTokenDto: CreateApiTokenDto,
         @User() user: Users,
     ) {
-        return this.apiTokensService.createToken(user, createApiTokenDto.name);
+        return this.apiTokensService.createToken(user, createApiTokenDto);
     }
 
     @Get()
@@ -26,6 +26,7 @@ export class ApiTokensController {
         return this.apiTokensService.findAllForUser(user.id);
     }
 
+    // Marks the token revoked; it stays in the list (see ApiTokensService.revoke).
     @Delete(':id')
     // Owner-only: the service acts on the caller's own rows (404 otherwise).
     @AuthOnly()

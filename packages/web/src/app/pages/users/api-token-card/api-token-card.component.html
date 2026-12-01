@@ -1,7 +1,8 @@
 <div class="api-token-card">
   <p class="api-token-intro">
-    Use an API token to authenticate programmatic requests to the Workhub API.
-    Send it in the <code>Authorization: Bearer &lt;token&gt;</code> header.
+    Create one API token per AI tool or integration. Send it in the
+    <code>Authorization: Bearer &lt;token&gt;</code> header. A token acts as you,
+    and no token can delete anything.
   </p>
 
   @if (service.createdPlaintext(); as plaintext) {
@@ -24,20 +25,76 @@
       </div>
       <button mat-button class="done-btn" (click)="done()">Done</button>
     </div>
-  } @else if (service.hasToken()) {
-    @for (token of service.tokens(); track token.id) {
-      <div class="token-existing">
-        <div class="token-meta">
-          <span class="token-name">{{ token.name }}</span>
-          <span class="token-dates">
-            created {{ token.createdAt | date: 'mediumDate' }}
-            @if (token.lastUsedAt) {
-              · last used {{ token.lastUsedAt | date: 'mediumDate' }}
-            } @else {
-              · never used
-            }
-          </span>
-        </div>
+  } @else {
+    <form class="token-form" (submit)="$event.preventDefault(); generate()">
+      <mat-form-field appearance="outline" class="token-form-name">
+        <mat-label>Name</mat-label>
+        <input
+          matInput
+          class="token-name-input"
+          placeholder="e.g. Claude Code"
+          maxlength="250"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Access</mat-label>
+        <mat-select [value]="scope()" (valueChange)="scope.set($event)">
+          @for (option of scopeOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Expires</mat-label>
+        <mat-select [value]="expiresInDays()" (valueChange)="expiresInDays.set($event)">
+          @for (option of expiryOptions; track option.label) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button
+        mat-raised-button
+        color="primary"
+        type="submit"
+        class="generate-btn"
+        [disabled]="service.loading() || !name().trim()"
+      >
+        <app-loading-button [loading]="service.loading()">Generate API token</app-loading-button>
+      </button>
+    </form>
+  }
+
+  @for (token of service.tokens(); track token.id) {
+    <div class="token-existing" [class.token-inactive]="token.revokedAt || isExpired(token)">
+      <div class="token-meta">
+        <span class="token-name">
+          {{ token.name }}
+          <span class="token-badge">{{ scopeLabel(token.scope) }}</span>
+          @if (token.revokedAt) {
+            <span class="token-badge token-badge-off">Revoked</span>
+          } @else if (isExpired(token)) {
+            <span class="token-badge token-badge-off">Expired</span>
+          }
+        </span>
+        <span class="token-dates">
+          created {{ token.createdAt | date: 'mediumDate' }}
+          @if (token.revokedAt) {
+            · revoked {{ token.revokedAt | date: 'mediumDate' }}
+          } @else if (token.expiresAt) {
+            · {{ isExpired(token) ? 'expired' : 'expires' }} {{ token.expiresAt | date: 'mediumDate' }}
+          } @else {
+            · never expires
+          }
+          @if (token.lastUsedAt) {
+            · last used {{ token.lastUsedAt | date: 'mediumDate' }}
+          } @else {
+            · never used
+          }
+        </span>
+      </div>
+      @if (!token.revokedAt) {
         <button
           mat-stroked-button
           color="warn"
@@ -47,20 +104,12 @@
         >
           <app-loading-button [loading]="service.loading()">Revoke</app-loading-button>
         </button>
-      </div>
-    }
+      }
+    </div>
+  }
+  @if (service.tokens().length) {
     <p class="token-hint">
-      The token value is shown only once. Revoke and generate a new one if you've lost it.
+      A token's value is shown only once. Revoke it and create a new one if you've lost it.
     </p>
-  } @else {
-    <button
-      mat-raised-button
-      color="primary"
-      class="generate-btn"
-      [disabled]="service.loading()"
-      (click)="generate()"
-    >
-      <app-loading-button [loading]="service.loading()">Generate API token</app-loading-button>
-    </button>
   }
 </div>

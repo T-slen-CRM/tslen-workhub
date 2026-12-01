@@ -1,27 +1,42 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, finalize, tap } from 'rxjs';
+import { ApiTokenExpiryDays, ApiTokenScope } from '@tslen-workhub/shared';
 import { ConfigurationService } from './ConfigurationService';
 
 export interface ApiTokenSummary {
     id: number;
     name: string;
+    scope: ApiTokenScope;
     createdAt: string;
     lastUsedAt: string | null;
+    expiresAt: string | null;
+    revokedAt: string | null;
 }
 
 export interface ApiTokenCreated {
     id: number;
     name: string;
     token: string;
+    scope: ApiTokenScope;
     createdAt: string;
+    expiresAt: string | null;
+}
+
+export interface CreateApiTokenRequest {
+    name: string;
+    scope: ApiTokenScope;
+    /** null: the token never expires. */
+    expiresInDays: ApiTokenExpiryDays | null;
 }
 
 /**
- * Manages the logged-in user's personal API tokens. The backend only ever
- * returns a token's plaintext value once, at creation time (it stores a
- * hash), so `createdPlaintext` holds that value transiently for the UI to
- * show-and-copy, and is cleared as soon as the user is done with it.
+ * Manages the logged-in user's API tokens, one per AI tool. The backend
+ * only ever returns a token's plaintext value once, at creation time (it
+ * stores a hash), so `createdPlaintext` holds that value transiently for
+ * the UI to show-and-copy, and is cleared as soon as the user is done
+ * with it. Revoked tokens stay in the list (the backend keeps them so
+ * history can still name them).
  */
 @Injectable({ providedIn: 'root' })
 export class ApiTokenService {
@@ -31,7 +46,6 @@ export class ApiTokenService {
     readonly tokens = signal<ApiTokenSummary[]>([]);
     readonly loading = signal(false);
     readonly createdPlaintext = signal<string | null>(null);
-    readonly hasToken = computed(() => this.tokens().length > 0);
 
     private baseUrl (): string {
         return this.config.getApiHost() + '/api-tokens';
@@ -45,15 +59,22 @@ export class ApiTokenService {
         );
     }
 
-    create (name: string): Observable<ApiTokenCreated> {
+    create (request: CreateApiTokenRequest): Observable<ApiTokenCreated> {
         this.loading.set(true);
-        return this.http.post<ApiTokenCreated>(this.baseUrl(), { name }).pipe(
+        return this.http.post<ApiTokenCreated>(this.baseUrl(), request).pipe(
             tap((created) => {
                 this.createdPlaintext.set(created.token);
-                this.tokens.update((list) => [
-                    ...list,
-                    { id: created.id, name: created.name, createdAt: created.createdAt, lastUsedAt: null },
-                ]);
+                const summary: ApiTokenSummary = {
+                    id: created.id,
+                    name: created.name,
+                    scope: created.scope,
+                    createdAt: created.createdAt,
+                    lastUsedAt: null,
+                    expiresAt: created.expiresAt,
+                    revokedAt: null,
+                };
+                // Newest first, matching the backend's order.
+                this.tokens.update((list) => [summary, ...list]);
             }),
             finalize(() => this.loading.set(false)),
         );
@@ -63,7 +84,10 @@ export class ApiTokenService {
         this.loading.set(true);
         return this.http.delete<void>(`${this.baseUrl()}/${id}`).pipe(
             tap(() => {
-                this.tokens.update((list) => list.filter((token) => token.id !== id));
+                const revokedAt = new Date().toISOString();
+                this.tokens.update((list) => list.map((token) => (
+                    token.id === id && !token.revokedAt ? { ...token, revokedAt } : token
+                )));
                 this.createdPlaintext.set(null);
             }),
             finalize(() => this.loading.set(false)),

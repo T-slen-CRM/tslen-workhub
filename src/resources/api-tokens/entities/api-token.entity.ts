@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { ApiTokenScope } from '@tslen-workhub/shared';
 import { Users } from '../../users/entities/users.entity';
 
 @Index('apiTokens_users_id_fk', ['userId'], {})
@@ -21,6 +22,17 @@ export class ApiToken {
 
     @Column('timestamp', { name: 'lastUsedAt', nullable: true })
         lastUsedAt: Date | null;
+
+    // Tokens made before scopes existed are read-write (the column default).
+    @Column('varchar', { name: 'scope', length: 20, default: ApiTokenScope.ReadWrite })
+        scope: ApiTokenScope;
+
+    @Column('timestamp', { name: 'expiresAt', nullable: true })
+        expiresAt: Date | null;
+
+    // Revoked tokens stay in the table, because history names them (ADR 0004).
+    @Column('timestamp', { name: 'revokedAt', nullable: true })
+        revokedAt: Date | null;
 
     @ManyToOne(() => Users, { eager: true })
     @JoinColumn([{ name: 'userId', referencedColumnName: 'id' }])

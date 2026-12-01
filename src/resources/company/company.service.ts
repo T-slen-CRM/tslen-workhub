@@ -24,4 +24,9 @@ export class CompanyService extends BaseAbstractService<Company> {
         });
         return super.update(id, clean);
     }
+
+    async setAgentAccess (id: number, enabled: boolean): Promise<{ agentAccess: boolean }> {
+        await this.repository.setAgentAccess(id, enabled);
+        return { agentAccess: enabled };
+    }
 }

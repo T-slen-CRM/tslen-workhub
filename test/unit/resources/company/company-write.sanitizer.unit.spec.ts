@@ -42,4 +42,11 @@ describe('sanitizeCompanyUpdate', () => {
         expect(sanitizeCompanyUpdate({ name: 'x' }, 1, owned)).toEqual({ id: 1, name: 'x' });
         expect(sanitizeCompanyUpdate(null, 1, owned)).toEqual({ id: 1 });
     });
+
+    // Agent access has its own route (PATCH /company/:id/agent-access), so a
+    // stale full-company save from the rules page can't flip it back.
+    it('drops agentAccess from a general company update', () => {
+        const out = sanitizeCompanyUpdate({ name: 'Acme', agentAccess: true }, 1, { ruleIds: new Set(), schedulerIds: new Set() });
+        expect(out).not.toHaveProperty('agentAccess');
+    });
 });

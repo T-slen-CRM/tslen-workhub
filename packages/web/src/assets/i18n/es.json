@@ -314,6 +314,12 @@
     "all_user_name": "Lista de usuarios para llamar"
   },
   "company_rules": {
+    "agent_access_title": "Acceso de agentes",
+    "agent_access_text": "Permite que las herramientas de IA trabajen con las tareas de la empresa mediante tokens de API. Mientras esté desactivado, se rechaza cada token de API de la empresa.",
+    "agent_access_on": "El acceso de agentes está activado",
+    "agent_access_off": "El acceso de agentes está desactivado",
+    "agent_access_saved": "Acceso de agentes guardado",
+    "agent_access_error": "No se pudo cambiar el acceso de agentes",
     "title": "Días libres típicos para cada nuevo usuario",
     "use_scheduler": "Usar programador para agregar días",
     "reset": "Reiniciar cada 1 de enero",

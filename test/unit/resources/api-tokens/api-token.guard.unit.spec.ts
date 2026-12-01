@@ -8,18 +8,19 @@ import { hashApiToken } from '../../../../src/resources/api-tokens/utils/hash-to
 
 describe('ApiTokenGuard', () => {
     let guard: ApiTokenGuard;
-    let repository: jest.Mocked<Pick<ApiTokensRepository, 'findByTokenHash' | 'touchLastUsed'>>;
+    let repository: jest.Mocked<Pick<ApiTokensRepository, 'findByTokenHash' | 'touchLastUsed' | 'isAgentAccessOn'>>;
 
     beforeEach(() => {
         repository = {
             findByTokenHash: jest.fn(),
             touchLastUsed: jest.fn().mockResolvedValue(undefined),
+            isAgentAccessOn: jest.fn().mockResolvedValue(true),
         };
         guard = new ApiTokenGuard(repository as unknown as ApiTokensRepository);
     });
 
     const bearer = 'Bearer ' + 'a'.repeat(64);
-    const activeOwner = { id: 7, isActive: 1, lastDayInCompany: null } as unknown as Users;
+    const activeOwner = { id: 7, companyId: 3, isActive: 1, lastDayInCompany: null } as unknown as Users;
 
     function tokenRow (overrides: Partial<ApiToken> = {}): ApiToken {
         return {
@@ -137,5 +138,37 @@ describe('ApiTokenGuard', () => {
         repository.findByTokenHash.mockResolvedValue(tokenRow({ scope }));
 
         await expect(guard.canActivate(contextWithAuthHeader(bearer, 'DELETE'))).rejects.toThrow(ForbiddenException);
+    });
+
+    describe('Agent access switch of the owner\'s Company', () => {
+        it('checks the switch of the token owner\'s own Company', async () => {
+            repository.findByTokenHash.mockResolvedValue(tokenRow());
+
+            await guard.canActivate(contextWithAuthHeader(bearer));
+
+            expect(repository.isAgentAccessOn).toHaveBeenCalledWith(3);
+        });
+
+        it('refuses every token while the Company has Agent access off: 403', async () => {
+            repository.findByTokenHash.mockResolvedValue(tokenRow());
+            repository.isAgentAccessOn.mockResolvedValue(false);
+
+            await expect(guard.canActivate(contextWithAuthHeader(bearer))).rejects.toThrow(ForbiddenException);
+            expect(repository.touchLastUsed).not.toHaveBeenCalled();
+        });
+
+        it('refuses a token whose owner has no Company: 403', async () => {
+            repository.findByTokenHash.mockResolvedValue(tokenRow({ user: { ...activeOwner, companyId: null } as unknown as Users }));
+
+            await expect(guard.canActivate(contextWithAuthHeader(bearer))).rejects.toThrow(ForbiddenException);
+            expect(repository.isAgentAccessOn).not.toHaveBeenCalled();
+        });
+
+        it('still answers 401, not 403, for a revoked token of a Company with Agent access off', async () => {
+            repository.findByTokenHash.mockResolvedValue(tokenRow({ revokedAt: new Date() }));
+            repository.isAgentAccessOn.mockResolvedValue(false);
+
+            await expect(guard.canActivate(contextWithAuthHeader(bearer))).rejects.toThrow(UnauthorizedException);
+        });
     });
 });

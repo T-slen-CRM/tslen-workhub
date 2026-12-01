@@ -308,6 +308,12 @@
       "all_user_name": "User list call to"
     },
     "company_rules":{
+      "agent_access_title": "Agent access",
+      "agent_access_text": "Let AI tools work with this Company's tasks through API tokens. While it is off, every API token of the Company is refused.",
+      "agent_access_on": "Agent access is on",
+      "agent_access_off": "Agent access is off",
+      "agent_access_saved": "Agent access saved",
+      "agent_access_error": "Could not change Agent access",
       "title": "Default days off for each new user",
       "use_scheduler":"Use scheduler for adding days",
       "reset": "Reset yearly on Jan 1",

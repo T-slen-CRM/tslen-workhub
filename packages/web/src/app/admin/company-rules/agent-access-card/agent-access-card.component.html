@@ -1,0 +1,14 @@
+<section class="console-card agent-access-card">
+  <div class="console-card__body">
+    <h2 class="console-card__title">{{ 'company_rules.agent_access_title' | translate }}</h2>
+    <p class="console-card__subtitle">{{ 'company_rules.agent_access_text' | translate }}</p>
+    <mat-slide-toggle
+      color="primary"
+      [checked]="on()"
+      [disabled]="saving()"
+      (change)="toggle($event.checked)"
+    >
+      {{ (on() ? 'company_rules.agent_access_on' : 'company_rules.agent_access_off') | translate }}
+    </mat-slide-toggle>
+  </div>
+</section>

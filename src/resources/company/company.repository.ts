@@ -22,4 +22,8 @@ export class CompanyRepository extends BaseAbstractRepository<Company> {
             schedulerIds: (company?.daysOffSchedulers ?? []).map((s) => s.id),
         };
     }
+
+    setAgentAccess (id: number, enabled: boolean): Promise<void> {
+        return this.companyRepository.update(id, { agentAccess: enabled }).then(() => undefined);
+    }
 }

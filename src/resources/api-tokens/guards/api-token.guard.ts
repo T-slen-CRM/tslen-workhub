@@ -13,8 +13,9 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * the token's owner (ADR 0004).
  * - 401: no token, unknown, revoked or expired, or the owner is no
  *   longer an Active user.
- * - 403: any DELETE, whatever the scope (no token can delete anything),
- *   or a write with a read-only token.
+ * - 403: the owner's Company has Agent access off (or the owner has no
+ *   Company), any DELETE whatever the scope (no token can delete
+ *   anything), or a write with a read-only token.
  */
 @Injectable()
 export class ApiTokenGuard implements CanActivate {
@@ -30,6 +31,11 @@ export class ApiTokenGuard implements CanActivate {
         const apiToken = await this.apiTokensRepository.findByTokenHash(hashApiToken(token));
         if (!apiToken || !this.isUsable(apiToken)) {
             throw new UnauthorizedException();
+        }
+
+        const companyId = apiToken.user.companyId;
+        if (companyId === null || companyId === undefined || !(await this.apiTokensRepository.isAgentAccessOn(companyId))) {
+            throw new ForbiddenException('Agent access is off for this Company');
         }
 
         const method = (request.method ?? 'GET').toUpperCase();

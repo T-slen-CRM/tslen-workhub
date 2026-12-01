@@ -15,6 +15,11 @@ export class Company extends BaseAbstractEntity<Company> {
     @Column("varchar", { name: "country", nullable: true, length: 250 })
         country: string | null;
 
+    // Agent access: while off, every API token of this Company is refused
+    // (ADR 0004). New Companies start with it off.
+    @Column("boolean", { name: "agentAccess", default: false })
+        agentAccess: boolean;
+
     @OneToMany(
         () => CompanyDaysOffRules,
         (companyDaysOffRules) => companyDaysOffRules.company, { cascade: true }

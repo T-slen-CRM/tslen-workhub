@@ -314,6 +314,12 @@
     "all_user_name": "Liste des utilisateurs à appeler"
   },
   "company_rules": {
+    "agent_access_title": "Accès des agents",
+    "agent_access_text": "Permet aux outils d'IA de travailler avec les tâches de l'entreprise via des jetons d'API. Tant qu'il est désactivé, chaque jeton d'API de l'entreprise est refusé.",
+    "agent_access_on": "L'accès des agents est activé",
+    "agent_access_off": "L'accès des agents est désactivé",
+    "agent_access_saved": "Accès des agents enregistré",
+    "agent_access_error": "Impossible de modifier l'accès des agents",
     "title": "Jours de congé types pour chaque nouvel utilisateur",
     "use_scheduler": "Utiliser le planificateur pour ajouter des jours",
     "reset": "Réinitialiser chaque année le 1er janvier",

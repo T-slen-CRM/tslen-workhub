@@ -22,6 +22,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateModule } from '@ngx-translate/core';
+import { AgentAccessCardComponent } from './agent-access-card/agent-access-card.component';
 
 @Component({
   selector: 'app-company-rules',
@@ -34,6 +35,7 @@ import { TranslateModule } from '@ngx-translate/core';
     MatCheckboxModule,
     ReactiveFormsModule,
     TranslateModule,
+    AgentAccessCardComponent,
   ],
   templateUrl: './company-rules.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

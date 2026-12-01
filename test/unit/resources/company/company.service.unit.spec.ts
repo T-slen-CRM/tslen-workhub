@@ -46,4 +46,17 @@ describe('CompanyService', () => {
             expect(repository.save).not.toHaveBeenCalled();
         });
     });
+
+    describe('setAgentAccess', () => {
+        it('stores the switch and returns its new state', async () => {
+            const { unit, unitRef } = TestBed.create(CompanyService).compile();
+            const repository = unitRef.get(CompanyRepository) as jest.Mocked<CompanyRepository>;
+            repository.setAgentAccess.mockResolvedValue(undefined);
+
+            const result = await unit.setAgentAccess(3, false);
+
+            expect(repository.setAgentAccess).toHaveBeenCalledWith(3, false);
+            expect(result).toEqual({ agentAccess: false });
+        });
+    });
 });

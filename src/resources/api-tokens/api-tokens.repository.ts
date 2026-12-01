@@ -2,6 +2,7 @@ import { BaseAbstractRepository } from '../../common/repositories/base/base.abst
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApiToken } from './entities/api-token.entity';
+import { Company } from '../company/entities/company.entity';
 
 export class ApiTokensRepository extends BaseAbstractRepository<ApiToken> {
     constructor (
@@ -20,6 +21,14 @@ export class ApiTokensRepository extends BaseAbstractRepository<ApiToken> {
 
     findByTokenHash (hash: string): Promise<ApiToken> {
         return this.apiTokensRepository.findOne({ where: { token: hash } });
+    }
+
+    async isAgentAccessOn (companyId: number): Promise<boolean> {
+        const company = await this.apiTokensRepository.manager.getRepository(Company).findOne({
+            where: { id: companyId },
+            select: { id: true, agentAccess: true },
+        });
+        return company?.agentAccess === true;
     }
 
     markRevoked (id: number): Promise<void> {

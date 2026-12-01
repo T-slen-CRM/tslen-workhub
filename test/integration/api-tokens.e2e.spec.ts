@@ -24,13 +24,15 @@ class DeleteProbeController {
 describe('API tokens on the external API (e2e)', () => {
     let app: INestApplication;
     let tokens: Map<string, ApiToken>;
+    // Agent access switch per Company id; Company 3 is the default owner's.
+    let agentAccess: Map<number, boolean>;
     const externalTasksService = {
         list: jest.fn().mockResolvedValue([]),
         listProjects: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue({ id: 1 }),
     };
 
-    const activeOwner = { id: 7, isActive: 1, lastDayInCompany: null } as unknown as Users;
+    const activeOwner = { id: 7, companyId: 3, isActive: 1, lastDayInCompany: null } as unknown as Users;
 
     function addToken (plaintext: string, overrides: Partial<ApiToken> = {}): string {
         tokens.set(hashApiToken(plaintext), {
@@ -46,6 +48,7 @@ describe('API tokens on the external API (e2e)', () => {
 
     beforeEach(async () => {
         tokens = new Map();
+        agentAccess = new Map([[3, true], [4, true]]);
         jest.clearAllMocks();
         const moduleFixture = await Test.createTestingModule({
             controllers: [ExternalTasksController, DeleteProbeController],
@@ -57,6 +60,7 @@ describe('API tokens on the external API (e2e)', () => {
                     useValue: {
                         findByTokenHash: jest.fn(async (hash: string) => tokens.get(hash) ?? null),
                         touchLastUsed: jest.fn().mockResolvedValue(undefined),
+                        isAgentAccessOn: jest.fn(async (companyId: number) => agentAccess.get(companyId) ?? false),
                     },
                 },
             ],
@@ -119,5 +123,32 @@ describe('API tokens on the external API (e2e)', () => {
 
         await request(app.getHttpServer()).get('/external/tasks').set('Authorization', `Bearer ${token}`).expect(401);
         expect(externalTasksService.list).not.toHaveBeenCalled();
+    });
+
+    it('refuses every token of a Company that switched Agent access off: 403', async () => {
+        const token = addToken('acme');
+        agentAccess.set(3, false);
+
+        await request(app.getHttpServer()).get('/external/tasks').set('Authorization', `Bearer ${token}`).expect(403);
+        expect(externalTasksService.list).not.toHaveBeenCalled();
+    });
+
+    it('lets the same token work again once Agent access is back on', async () => {
+        const token = addToken('acme');
+        agentAccess.set(3, false);
+        await request(app.getHttpServer()).get('/external/tasks').set('Authorization', `Bearer ${token}`).expect(403);
+
+        agentAccess.set(3, true);
+
+        await request(app.getHttpServer()).get('/external/tasks').set('Authorization', `Bearer ${token}`).expect(200);
+    });
+
+    it('leaves a token of Company A alone when Company B switches Agent access off', async () => {
+        const tokenA = addToken('a');
+        const tokenB = addToken('b', { user: { ...activeOwner, id: 8, companyId: 4 } as unknown as Users });
+        agentAccess.set(4, false);
+
+        await request(app.getHttpServer()).get('/external/tasks').set('Authorization', `Bearer ${tokenA}`).expect(200);
+        await request(app.getHttpServer()).get('/external/tasks').set('Authorization', `Bearer ${tokenB}`).expect(403);
     });
 });

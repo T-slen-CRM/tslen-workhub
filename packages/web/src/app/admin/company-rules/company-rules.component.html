@@ -49,3 +49,6 @@
   </form>
   </div>
 </section>
+@if (companyRulesData?.company; as company) {
+  <app-agent-access-card [companyId]="company.id" [enabled]="!!company.agentAccess" />
+}

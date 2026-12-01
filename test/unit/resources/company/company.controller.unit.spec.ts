@@ -40,4 +40,20 @@ describe('CompanyController', () => {
         expect(spec).toMatchObject({ resource: 'company', action: 'write' });
         expect(Reflect.getMetadata(ROLES_KEY, CompanyController.prototype.update)).toBeUndefined();
     });
+
+    describe('setAgentAccess', () => {
+        it('switches Agent access for the company in the URL', async () => {
+            companyService.setAgentAccess.mockResolvedValue({ agentAccess: true });
+
+            const result = await controller.setAgentAccess(1, { enabled: true });
+
+            expect(companyService.setAgentAccess).toHaveBeenCalledWith(1, true);
+            expect(result).toEqual({ agentAccess: true });
+        });
+
+        it('declares write access on the company resource, so only its admin can change it', () => {
+            const spec = Reflect.getMetadata(ACCESS_KEY, CompanyController.prototype.setAgentAccess);
+            expect(spec).toMatchObject({ resource: 'company', action: 'write' });
+        });
+    });
 });

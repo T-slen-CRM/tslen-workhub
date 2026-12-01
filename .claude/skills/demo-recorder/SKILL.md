@@ -148,11 +148,11 @@ ffmpeg -y -i workhub-full-walkthrough.gif \
 
 ```bash
 cp ~/Downloads/{01-dashboard,02-kanban-task-comment-move,03-personal-schedule-request-vacation,04-approve-request-company-calendar,workhub-full-walkthrough}.gif \
-   /Users/olegteslenko/Desktop/T/tslen-workhub/docs/demo/
+   /Users/olegteslenko/PhpstormProjects/T-slen/tslen-workhub/docs/demo/
 
 cp ~/Downloads/{01-dashboard,02-kanban-task-comment-move,03-personal-schedule-request-vacation,04-approve-request-company-calendar}.gif \
    ~/Downloads/workhub-walkthrough.mp4 \
-   /Users/olegteslenko/Desktop/T/t-slen.com/demo/
+   /Users/olegteslenko/PhpstormProjects/T-slen/t-slen.com/demo/
 ```
 Same filenames in, same filenames out → no markdown/HTML changes needed for
 a routine refresh of an existing clip.
@@ -169,7 +169,7 @@ files for the pattern to copy (a 2-column table in the README, a
   requests (needed for `<video>` — Python's `http.server` does NOT support
   them and the hero video will hang forever):
   ```bash
-  cd /Users/olegteslenko/Desktop/T/t-slen.com && npx --yes serve -l 8835 .
+  cd /Users/olegteslenko/PhpstormProjects/T-slen/t-slen.com && npx --yes serve -l 8835 .
   ```
   Then open `http://localhost:8835/index.html`. If a video looks stuck at
   0:00 in Claude's own automated browser tab specifically, that's a known

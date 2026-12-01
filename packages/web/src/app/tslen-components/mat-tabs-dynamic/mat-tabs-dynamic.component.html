@@ -1,7 +1,8 @@
 <mat-tab-group (selectedTabChange)="setTemplate($event.index)">
   @for (tab of tabs; track tab) {
   <mat-tab id="{{ tab.tabId }}" [label]="tab.name">
-    @if (+tab.tabId === index) {
+    <!-- By position, not tabId: a tab hidden by an @if shifts the later ones. -->
+    @if ($index === index) {
     <ng-container [ngTemplateOutlet]="currentTab"></ng-container>
     }
   </mat-tab>

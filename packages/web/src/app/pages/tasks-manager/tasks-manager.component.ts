@@ -4,9 +4,10 @@ import {
   OnDestroy,
   OnInit,
   ChangeDetectionStrategy,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { lastValueFrom, map, Observable, of, Subject, takeUntil } from 'rxjs';
+import { catchError, lastValueFrom, map, Observable, of, Subject, takeUntil } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
 import { DataService } from '../../services/data.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -28,6 +29,7 @@ import {
   MatTableService,
 } from '../../services/matTableService';
 import { TranslateModule } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
 
 @Component({
   selector: 'app-tasks-manager',
@@ -52,6 +54,7 @@ export class TasksManagerComponent implements OnInit, OnDestroy {
   public initLoading: boolean;
   public taskProjects$: Observable<ITaskProject[]>;
   private taskProjectDump: ITaskProject[];
+  private readonly toastr = inject(ToastrService);
   // private subscription: Subscription;
 
   constructor(
@@ -150,10 +153,15 @@ export class TasksManagerComponent implements OnInit, OnDestroy {
     this.dataService
       .postData('/task-project', project)
       .pipe(takeUntil(this.destroy$))
-      .subscribe((r: HttpResponse<any>) => {
-        const newProject: ITaskProject = r.body;
-        this.taskProjectDump.push(newProject);
-        this.taskProjects$ = of(this.taskProjectDump);
+      .subscribe({
+        next: (r: HttpResponse<any>) => {
+          const newProject: ITaskProject = r.body;
+          this.taskProjectDump.push(newProject);
+          this.taskProjects$ = of(this.taskProjectDump);
+        },
+        // ErrorInterceptor rethrows the server's message and toasts only
+        // 401/403/404, so a refused Project key (400/409) is reported here.
+        error: (message: string) => this.toastr.error(message),
       });
   }
   editProject(project: ITaskProject) {
@@ -172,6 +180,11 @@ export class TasksManagerComponent implements OnInit, OnDestroy {
             },
           );
           return this.taskProjectDump;
+        }),
+        // A refused edit (e.g. a taken Project key) keeps the list as it was.
+        catchError((message: string) => {
+          this.toastr.error(message);
+          return of(this.taskProjectDump);
         }),
       );
   }

@@ -68,6 +68,16 @@ describe('TaskProjectCreateEditComponent', () => {
       expect(component.form.get('key').value).toBe('OPS');
     });
 
+    // The key hint wraps to two lines; a fixed-height subscript let it run
+    // over the "Private" checkbox below.
+    it('lets the Project key hint take the height it needs', () => {
+      const keyField = (fixture.nativeElement as HTMLElement)
+        .querySelector('.project-key-input')
+        ?.closest('mat-form-field');
+
+      expect(keyField?.querySelector('.mat-mdc-form-field-subscript-dynamic-size')).not.toBeNull();
+    });
+
     it('submits the key upper-cased', () => {
       component.form.patchValue({ name: 'Website', key: 'web' });
 

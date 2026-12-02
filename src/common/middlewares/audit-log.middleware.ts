@@ -3,14 +3,10 @@ import { NextFunction, Request, Response } from 'express';
 import { AuditLogBufferService } from '../../resources/audit-log/audit-log-buffer.service';
 import { sanitizeRequestBody } from '../../resources/audit-log/audit-log-sanitize.util';
 import { collapseRelationPairs } from '../../resources/audit-log/audit-log-diff.util';
-import { captureAuditContext, finalizeAuditChanges, runWithAuditContext, AuditEntityChange } from '../audit-context.storage';
+import { captureAuditContext, finalizeAuditChanges, pickPrimaryChange, runWithAuditContext } from '../audit-context.storage';
 import { extractClientIp } from '../../resources/audit-log/audit-log-ip.util';
 
 const LOGGED_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-// Entities that are always a side effect of an operation, never its subject -
-// excluded from resourceType/resourceId selection so e.g. a Notification
-// created as a side effect of a task reassignment doesn't outrank Tasks.
-const SECONDARY_ENTITY_NAMES = new Set(['Notification', 'TaskUserAssignmentRelation']);
 
 @Injectable()
 export class AuditLogMiddleware implements NestMiddleware {
@@ -35,7 +31,7 @@ export class AuditLogMiddleware implements NestMiddleware {
                 const apiToken = (req as unknown as { apiToken?: { id?: number } }).apiToken;
                 const route: string = (req.route?.path as string | undefined) ?? req.originalUrl;
                 const changes = collapseRelationPairs(finalizeAuditChanges(auditContext));
-                const primaryChange = changes.find((c) => !SECONDARY_ENTITY_NAMES.has(c.entityName)) as AuditEntityChange | undefined;
+                const primaryChange = pickPrimaryChange(changes);
 
                 this.auditLogBufferService.enqueue({
                     userId: user?.id ?? null,

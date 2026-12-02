@@ -67,3 +67,18 @@ export function finalizeAuditChanges (context?: unknown): AuditEntityChange[] {
     }
     return result;
 }
+
+// Entities that are always a side effect of an operation, never its subject:
+// a Notification of a reassignment, an assignee row, the old key a moved task
+// keeps (TaskKeyAlias).
+const SECONDARY_ENTITY_NAMES = new Set(['Notification', 'TaskUserAssignmentRelation', 'TaskKeyAlias']);
+
+/**
+ * The change an audit row is about (its resourceType/resourceId): the first
+ * one that is not a side effect and names its row. A QueryBuilder write
+ * (a Project's task counter bump, an API token's lastUsedAt) reaches the
+ * subscriber without an id, so it can't be the subject either.
+ */
+export function pickPrimaryChange (changes: AuditEntityChange[]): AuditEntityChange | undefined {
+    return changes.find((c) => !SECONDARY_ENTITY_NAMES.has(c.entityName) && c.entityId !== undefined && c.entityId !== null);
+}

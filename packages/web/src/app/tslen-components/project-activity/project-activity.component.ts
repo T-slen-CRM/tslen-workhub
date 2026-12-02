@@ -92,11 +92,18 @@ export class ProjectActivityComponent {
         return entry.agent ? this.translate.instant('task_history.agent_for', { agent: entry.agent.name, owner }) : owner;
     }
 
-    taskTitle (taskId: number | null): string {
+    /** A task no longer on the board (deleted) is named by the title recorded with the change. */
+    taskTitle (taskId: number | null, entry?: IProjectActivityEntry): string {
         if (taskId === null) {
             return '';
         }
-        return this.tasks().find((task) => task.id === taskId)?.title ?? `#${taskId}`;
+        const onBoard = this.tasks().find((task) => task.id === taskId)?.title;
+        if (onBoard) {
+            return onBoard;
+        }
+        const recorded = entry?.entityName === 'Tasks' ? entry.fields.find((field) => field.field === 'title') : undefined;
+        const title = recorded?.to ?? recorded?.from;
+        return typeof title === 'string' && title ? title : `#${taskId}`;
     }
 
     visibleFields (entry: IProjectActivityEntry): IProjectActivityEntry['fields'] {

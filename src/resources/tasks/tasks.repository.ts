@@ -2,7 +2,7 @@ import { Tasks } from './entities/task.entity';
 import { TaskAttachments } from './entities/task-attachments.entity';
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DeepPartial, EntityManager, FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
+import { DeepPartial, DeleteResult, EntityManager, FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { TaskUserAssignmentRelation } from './entities/taskUserAssignment.entity';
 import { Caller } from '../../common/access/access.types';
@@ -12,6 +12,8 @@ import { isUserActive } from '../users/utils/active-user-condition.util';
 import { NotFoundException } from '@nestjs/common';
 import { TaskProject } from '../task-project/entities/task-project.entity';
 import { TaskKeyAlias } from './entities/task-key-alias.entity';
+import { TaskPhase } from '../task-phase/entities/task-phase.entity';
+import { pushAuditChange } from '../../common/audit-context.storage';
 
 /** A stored/body projectId as a number, or null for a projectless task. */
 function toProjectId (value: unknown): number | null {
@@ -126,19 +128,71 @@ export class TasksRepository extends BaseAbstractRepository<Tasks> {
      */
     async multiReordering (items: TaskReorderWrite[]): Promise<Tasks[]> {
         return await this.entityManager.transaction(async (manager) => {
+            const ids = items.map((item) => item.id);
+            if (ids.length === 0) {
+                return [];
+            }
+            const storedPhaseIds = await this.findPhaseIds(manager, ids);
             for (const { id, ...columns } of items) {
                 if (Object.keys(columns).length > 0) {
                     await manager.update(Tasks, { id }, columns);
                 }
             }
-            const ids = items.map((item) => item.id);
-            if (ids.length === 0) {
-                return [];
-            }
+            await this.recordPhaseMoves(manager, items, storedPhaseIds);
             const rows = await manager.find(Tasks, { where: { id: In(ids) } });
             const byId = new Map(rows.map((row) => [row.id, row]));
             return ids.map((id) => byId.get(id)).filter((row): row is Tasks => row !== undefined);
         });
+    }
+
+    private async findPhaseIds (manager: EntityManager, ids: number[]): Promise<Map<number, number | null>> {
+        const rows = await manager.find(Tasks, {
+            select: { id: true, phaseId: true },
+            where: { id: In(ids) },
+            loadEagerRelations: false,
+        });
+        return new Map(rows.map((row) => [Number(row.id), row.phaseId ?? null]));
+    }
+
+    /**
+     * manager.update reaches the audit subscriber without the task's id (a
+     * QueryBuilder write), so a card dragged to another phase is recorded
+     * here, the way the subscriber records a saved task. Order-only changes
+     * are left out.
+     */
+    private async recordPhaseMoves (
+        manager: EntityManager,
+        items: TaskReorderWrite[],
+        storedPhaseIds: Map<number, number | null>,
+    ): Promise<void> {
+        const moves = items
+            .filter((item) => item.phaseId !== undefined && storedPhaseIds.has(Number(item.id)))
+            .map((item) => ({ id: Number(item.id), from: storedPhaseIds.get(Number(item.id)) ?? null, to: item.phaseId ?? null }))
+            .filter((move) => move.from !== move.to);
+        if (moves.length === 0) {
+            return;
+        }
+        const phaseIds = [...new Set(moves.flatMap((move) => [move.from, move.to]).filter((id): id is number => id !== null))];
+        const phases = await manager.find(TaskPhase, {
+            select: { id: true, name: true },
+            where: { id: In(phaseIds) },
+            loadEagerRelations: false,
+        });
+        const names = new Map(phases.map((phase) => [Number(phase.id), phase.name ?? null]));
+        for (const move of moves) {
+            pushAuditChange({
+                entityName: 'Tasks',
+                entityId: move.id,
+                action: 'update',
+                fields: [{
+                    field: 'phaseId',
+                    from: move.from,
+                    fromLabel: move.from !== null ? names.get(move.from) ?? null : null,
+                    to: move.to,
+                    toLabel: move.to !== null ? names.get(move.to) ?? null : null,
+                }],
+            });
+        }
     }
 
     /** DB facts for sanitizeTaskWrite about the users and attachments a task body references. */
@@ -194,6 +248,26 @@ export class TasksRepository extends BaseAbstractRepository<Tasks> {
             const task =  await transactionalEntityManager.save(Tasks, { ...(updateTaskDto as unknown as DeepPartial<Tasks>), number });
             return transactionalEntityManager.findOne(Tasks,{ where: { id: task.id } });
         });
+    }
+    /**
+     * Used by BaseAbstractService.delete. repository.delete(id) reaches the
+     * audit subscriber without the row, so the deletion is recorded here, with
+     * the fields Project Activity and history need (title, Project, phase, number).
+     */
+    async deleteOneWithRelations (id: number, entity: Tasks): Promise<DeleteResult> {
+        const result = await this.entityManager.delete(Tasks, id);
+        pushAuditChange({
+            entityName: 'Tasks',
+            entityId: id,
+            action: 'delete',
+            fields: [
+                { field: 'title', from: entity.title ?? null },
+                { field: 'projectId', from: entity.projectId ?? null },
+                { field: 'phaseId', from: entity.phaseId ?? null },
+                { field: 'number', from: entity.number ?? null },
+            ],
+        });
+        return result;
     }
     async deleteAttachment (id: number): Promise<void> {
         await this.entityManager.delete(TaskAttachments, id);

@@ -173,16 +173,18 @@ async function main () {
     // project happens to list her, and the Tasks Manager board only shows
     // projects the logged-in user has permission on, so the other two boards
     // would silently disappear for the account used to record the demo.
-    type SeedProject = { key: string; name: string; description: string; memberKeys: string[] };
+    type SeedProject = { key: string; projectKey: string; name: string; description: string; memberKeys: string[] };
     const seedProjects: SeedProject[] = [
-        { key: 'website', name: 'Website Relaunch', description: 'Marketing site redesign and CMS migration', memberKeys: ['sarah', 'priya', 'aiko', 'tom'] },
-        { key: 'mobile', name: 'Mobile App v2', description: 'Next-gen iOS/Android client with offline support', memberKeys: ['sarah', 'james', 'maria', 'liam', 'aiko'] },
-        { key: 'internal', name: 'Internal Tools', description: 'Admin dashboards and automation for internal teams', memberKeys: ['sarah', 'james', 'tom', 'noah', 'emma'] },
+        { key: 'website', projectKey: 'WEB', name: 'Website Relaunch', description: 'Marketing site redesign and CMS migration', memberKeys: ['sarah', 'priya', 'aiko', 'tom'] },
+        { key: 'mobile', projectKey: 'MOB', name: 'Mobile App v2', description: 'Next-gen iOS/Android client with offline support', memberKeys: ['sarah', 'james', 'maria', 'liam', 'aiko'] },
+        { key: 'internal', projectKey: 'INT', name: 'Internal Tools', description: 'Admin dashboards and automation for internal teams', memberKeys: ['sarah', 'james', 'tom', 'noah', 'emma'] },
     ];
     const projectsByKey: Record<string, { id: number; phaseIdByName: Record<string, number> }> = {};
     for (const p of seedProjects) {
         const saved: any = await taskProjectService.create({
             name: p.name,
+            // Required since Project keys (ADR 0005): 2-6 Latin letters, unique in the Company.
+            key: p.projectKey,
             description: p.description,
             companyId,
             isPrivate: 0,
@@ -191,7 +193,9 @@ async function main () {
             taskProjectPermissions: p.memberKeys.map((key) => ({ userId: usersByKey[key].id, permission: 'write' })),
         } as any, toCaller(usersByKey.sarah));
         const phaseIdByName: Record<string, number> = {};
-        for (const phase of saved.phases) {
+        // create() answers the reloaded Project, whose phases sit under projectPhasesRelations.
+        const savedPhases = saved.phases ?? (saved.projectPhasesRelations ?? []).map((relation: any) => relation.phase);
+        for (const phase of savedPhases) {
             phaseIdByName[phase.name] = phase.id;
         }
         // TaskProjectSubscriber.afterInsert already creates a

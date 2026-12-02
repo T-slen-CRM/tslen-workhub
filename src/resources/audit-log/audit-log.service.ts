@@ -103,8 +103,18 @@ export class AuditLogService {
      * returned, never its request body, IP or user agent.
      */
     async findProjectActivity (projectId: number, filters: { since?: Date; taskId?: number }): Promise<IProjectActivityEntry[]> {
-        const since = filters.since ?? new Date(Date.now() - MAX_AGE_DAYS * DAY_MS);
-        const projectScope = await this.auditLogRepository.findProjectScope(projectId);
+        // `since` comes from the client: never further back than the window,
+        // so one request can't scan the whole (never purged) audit log.
+        const oldest = new Date(Date.now() - MAX_AGE_DAYS * DAY_MS);
+        const since = filters.since && filters.since > oldest ? filters.since : oldest;
+        const [existing, deletedTaskIds] = await Promise.all([
+            this.auditLogRepository.findProjectScope(projectId),
+            this.auditLogRepository.findDeletedTaskIds(projectId, since),
+        ]);
+        const projectScope: ProjectActivityScope = {
+            ...existing,
+            taskIds: [...new Set([...existing.taskIds, ...deletedTaskIds])],
+        };
         const taskOnly = filters.taskId !== undefined;
         // Never let the task filter reach a task outside this Project (one
         // the Caller may not be allowed to see).
@@ -184,7 +194,8 @@ function matchProjectChange (change: AuditEntityChange, projectId: number, scope
         return scope.taskIds.includes(taskId) ? { taskId } : null;
     }
     case 'TaskPhase':
-        return scope.phaseIds.includes(id) ? { taskId: null } : null;
+        // A deleted phase is matched by the Projects recorded with its deletion.
+        return scope.phaseIds.includes(id) || fieldMentions(change, 'projectId', isProject) ? { taskId: null } : null;
     case 'ProjectPhasesRelation':
         return fieldMentions(change, 'projectId', isProject) ? { taskId: null } : null;
     default:

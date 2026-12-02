@@ -93,6 +93,19 @@ describe('ProjectActivityComponent', () => {
         expect(text).toContain('Write docs');
     });
 
+    // A deleted task is no longer on the board, so its title comes from the deletion record.
+    it('names a deleted task by the title recorded with its deletion', () => {
+        firstRequest().flush([entry({
+            entityId: 77, taskId: 77, action: 'delete',
+            fields: [{ field: 'title', from: 'Old landing page' }, { field: 'projectId', from: 3 }],
+        })]);
+        fixture.detectChanges();
+
+        const text: string = fixture.nativeElement.textContent;
+        expect(text).toContain('Old landing page');
+        expect(text).not.toContain('#77');
+    });
+
     it('hides bookkeeping fields like the task\'s board position', () => {
         firstRequest().flush([entry({ fields: [{ field: 'orderId', from: 1, to: 2 }, { field: 'updatedAt', to: 'x' }] })]);
         fixture.detectChanges();

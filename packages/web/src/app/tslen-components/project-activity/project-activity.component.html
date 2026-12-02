@@ -32,7 +32,7 @@
                 {{ 'project_activity.action_' + entry.action | translate }}
                 @switch (entry.entityName) {
                   @case ('Tasks') {
-                    <span class="project-activity-subject">{{ taskTitle(entry.taskId) }}</span>
+                    <span class="project-activity-subject">{{ taskTitle(entry.taskId, entry) }}</span>
                   }
                   @case ('TaskComment') {
                     {{ 'project_activity.comment_on' | translate }}

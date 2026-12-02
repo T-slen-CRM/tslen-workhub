@@ -108,6 +108,27 @@ export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
         return new Map(tokens.map((token) => [token.id, token.name]));
     }
 
+    /**
+     * Ids of the Project's tasks deleted since the date. findProjectScope only
+     * knows the tasks that still exist; without these, a deleted task's
+     * earlier changes would drop out of the Project's Activity.
+     */
+    async findDeletedTaskIds (projectId: number, since: Date): Promise<number[]> {
+        const rows: { id: string }[] = await this.auditLogRepository.query(
+            `SELECT DISTINCT change->>'entityId' AS "id"
+            FROM "audit_logs" al, jsonb_array_elements(al."changes") AS change
+            WHERE al."createdAt" >= $1
+              AND change->>'entityName' = 'Tasks'
+              AND change->>'action' = 'delete'
+              AND EXISTS (
+                SELECT 1 FROM jsonb_array_elements(change->'fields') AS f
+                WHERE f->>'field' = 'projectId' AND f->>'from' = $2
+              )`,
+            [since, String(projectId)],
+        );
+        return rows.map((row) => Number(row.id)).filter((id) => Number.isInteger(id));
+    }
+
     async findProjectScope (projectId: number): Promise<ProjectActivityScope> {
         const manager = this.auditLogRepository.manager;
         const tasks = await manager.getRepository(Tasks).find({ where: { projectId }, select: { id: true } });
@@ -155,7 +176,8 @@ export class AuditLogRepository extends BaseAbstractRepository<AuditLog> {
         ];
         if (!options.taskOnly) {
             branches.push(
-                `(change->>'entityName' = 'TaskPhase' AND change->>'entityId' = ANY(:phaseIds))`,
+                // A deleted phase is no longer linked, so it is matched by the Projects recorded with its deletion.
+                `(change->>'entityName' = 'TaskPhase' AND (change->>'entityId' = ANY(:phaseIds) OR ${fieldIsProject}))`,
                 `(change->>'entityName' = 'ProjectPhasesRelation' AND ${fieldIsProject})`,
             );
         }

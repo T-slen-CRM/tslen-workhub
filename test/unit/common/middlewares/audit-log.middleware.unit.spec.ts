@@ -187,6 +187,40 @@ describe('AuditLogMiddleware', () => {
         expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'Tasks', resourceId: '42' }));
     });
 
+    // A Project's task counter bump (QueryBuilder increment: no entityId), an
+    // API token's lastUsedAt touch (likewise) and the old key's alias of a
+    // moved task are recorded before the task itself; the task is the subject.
+    it('picks the task over id-less updates and a TaskKeyAlias recorded before it', () => {
+        const { middleware, enqueue } = buildMiddleware();
+        const req: any = { method: 'POST', headers: {}, params: {}, route: { path: '/api/v1/external/tasks' }, originalUrl: '/api/v1/external/tasks', body: {} };
+        const res = buildRes(201);
+        const next = jest.fn(() => {
+            pushAuditChange({ entityName: 'ApiToken', entityId: undefined, action: 'update', fields: [{ field: 'lastUsedAt', to: 'now' }] });
+            pushAuditChange({ entityName: 'TaskProject', entityId: undefined, action: 'update', fields: [{ field: 'lastTaskNumber' }] });
+            pushAuditChange({ entityName: 'TaskKeyAlias', entityId: 5, action: 'insert', fields: [{ field: 'number', to: 3 }] });
+            pushAuditChange({ entityName: 'Tasks', entityId: 13, action: 'insert', fields: [{ field: 'title', to: 'x' }] });
+        });
+
+        middleware.use(req, res as any, next);
+        (res as unknown as EventEmitter).emit('finish');
+
+        expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'Tasks', resourceId: '13' }));
+    });
+
+    it('falls back to the URL when the only change has no entityId', () => {
+        const { middleware, enqueue } = buildMiddleware();
+        const req: any = { method: 'DELETE', headers: {}, params: { id: '5' }, route: { path: '/api/v1/api-tokens/:id' }, originalUrl: '/api/v1/api-tokens/5', body: {} };
+        const res = buildRes(200);
+        const next = jest.fn(() => {
+            pushAuditChange({ entityName: 'ApiToken', entityId: undefined, action: 'update', fields: [{ field: 'revokedAt', to: 'now' }] });
+        });
+
+        middleware.use(req, res as any, next);
+        (res as unknown as EventEmitter).emit('finish');
+
+        expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'api-tokens', resourceId: '5' }));
+    });
+
     it('falls back to the URL-derived resourceType and a null changes field when nothing changed', () => {
         const { middleware, enqueue } = buildMiddleware();
         const req: any = { method: 'POST', headers: {}, params: {}, route: { path: '/api/v1/company' }, originalUrl: '/api/v1/company', body: {} };

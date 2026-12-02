@@ -17,6 +17,7 @@ describe('AuditLogService.findProjectActivity', () => {
         const repository = unitRef.get(AuditLogRepository);
         const usersRepository = unitRef.get(UsersRepository);
         repository.findProjectScope.mockResolvedValue(scope);
+        repository.findDeletedTaskIds.mockResolvedValue([]);
         repository.findProjectActivityRows.mockResolvedValue(rows as AuditLog[]);
         repository.findApiTokenNames.mockResolvedValue(new Map([[42, 'Claude Code']]));
         usersRepository.findOne.mockResolvedValue({ id: 9, firstName: 'Ada', lastName: 'Lovelace' } as Users);
@@ -58,6 +59,55 @@ describe('AuditLogService.findProjectActivity', () => {
         const result = await unit.findProjectActivity(3, {});
 
         expect(result.map((e) => e.entityId)).toEqual([7]);
+    });
+
+    // findProjectScope only knows the tasks that still exist, so without the
+    // deleted ones a deleted task's earlier changes vanished from Activity.
+    it('keeps the earlier changes of a task deleted from the Project', async () => {
+        const { unit, repository } = setup([{
+            id: 4, userId: 9, createdAt: at,
+            changes: [{ entityName: 'Tasks', entityId: 77, action: 'update', fields: [{ field: 'title', from: 'A', to: 'Gone' }] }],
+        }]);
+        repository.findDeletedTaskIds.mockResolvedValue([77]);
+
+        const result = await unit.findProjectActivity(3, {});
+
+        expect(repository.findDeletedTaskIds).toHaveBeenCalledWith(3, expect.any(Date));
+        expect(repository.findProjectActivityRows.mock.calls[0][1].taskIds).toEqual([7, 8, 77]);
+        expect(result.map((e) => [e.entityId, e.taskId])).toEqual([[77, 77]]);
+    });
+
+    it('keeps a deleted phase by its projectId field', async () => {
+        const { unit } = setup([{
+            id: 5, userId: 9, createdAt: at,
+            changes: [{ entityName: 'TaskPhase', entityId: 31, action: 'delete', fields: [{ field: 'name', from: 'Review' }, { field: 'projectId', from: 3 }] }],
+        }]);
+
+        const result = await unit.findProjectActivity(3, {});
+
+        expect(result.map((e) => [e.entityName, e.entityId])).toEqual([['TaskPhase', 31]]);
+    });
+
+    // The UI offers up to 30 days, but `since` comes from the client; an old
+    // date would make one request scan the whole (never purged) audit log.
+    it('never reads further back than 30 days, whatever since the client sends', async () => {
+        const { unit, repository } = setup([]);
+        const before = Date.now();
+
+        await unit.findProjectActivity(3, { since: new Date('1970-01-01T00:00:00.000Z') });
+
+        const since = repository.findProjectActivityRows.mock.calls[0][2] as Date;
+        expect(since.getTime()).toBeGreaterThanOrEqual(before - 30 * 86_400_000);
+        expect(repository.findDeletedTaskIds.mock.calls[0][1]).toEqual(since);
+    });
+
+    it('keeps a since within the last 30 days as it is', async () => {
+        const { unit, repository } = setup([]);
+        const since = new Date(Date.now() - 86_400_000);
+
+        await unit.findProjectActivity(3, { since });
+
+        expect(repository.findProjectActivityRows.mock.calls[0][2]).toEqual(since);
     });
 
     it('keeps a deleted or moved-out task by its projectId field', async () => {
@@ -137,7 +187,7 @@ describe('AuditLogService.findProjectActivity', () => {
 
     it('passes the since date to the query, defaulting to the last 30 days', async () => {
         const { unit, repository } = setup([]);
-        const since = new Date('2026-11-01T00:00:00.000Z');
+        const since = new Date(Date.now() - 2 * 86_400_000);
 
         await unit.findProjectActivity(3, { since });
         await unit.findProjectActivity(3, {});

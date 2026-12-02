@@ -3,6 +3,7 @@ import { In, Repository } from 'typeorm';
 import { TaskPhaseRepository } from '../../../../src/resources/task-phase/task-phase.repository';
 import { TaskPhase } from '../../../../src/resources/task-phase/entities/task-phase.entity';
 import { ProjectPhasesRelation } from '../../../../src/resources/task-project/entities/project-phases-relation.entity';
+import { finalizeAuditChanges, runWithAuditContext } from '../../../../src/common/audit-context.storage';
 
 function fakeQueryBuilder (rows: unknown[]) {
     const qb: Record<string, jest.Mock> = {};
@@ -19,6 +20,7 @@ function build (phaseRows: unknown[], phases: Partial<TaskPhase>[], relations: P
         createQueryBuilder: jest.fn(() => qb),
         find: jest.fn(async () => phases),
         manager: { find: jest.fn(async () => relations) },
+        delete: jest.fn(async () => ({ affected: 1 })),
     } as unknown as jest.Mocked<Repository<TaskPhase>>;
     return { repository: new TaskPhaseRepository(typeorm), typeorm, qb };
 }
@@ -27,6 +29,32 @@ describe('TaskPhaseRepository', () => {
     it('should be defined', () => {
         const { unit } = TestBed.create(TaskPhaseRepository).compile();
         expect(unit).toBeDefined();
+    });
+
+    // A deleted phase must stay findable in each linked Project's Activity,
+    // so it is recorded with those Projects' ids before the row goes.
+    describe('deleteOneWithRelations', () => {
+        it('records the phase and its Projects for the audit log, then deletes it', async () => {
+            const { repository, typeorm } = build([], [], [{ projectId: 3 }, { projectId: 4 }] as Partial<ProjectPhasesRelation>[]);
+            const phase = { id: 30, name: 'Review' } as TaskPhase;
+
+            const changes = await runWithAuditContext(async () => {
+                await repository.deleteOneWithRelations(30, phase);
+                return finalizeAuditChanges();
+            });
+
+            expect(typeorm.delete).toHaveBeenCalledWith(30);
+            expect(changes).toEqual([{
+                entityName: 'TaskPhase',
+                entityId: 30,
+                action: 'delete',
+                fields: [
+                    { field: 'name', from: 'Review' },
+                    { field: 'projectId', from: 3 },
+                    { field: 'projectId', from: 4 },
+                ],
+            }]);
+        });
     });
 
     describe('findForProjects', () => {

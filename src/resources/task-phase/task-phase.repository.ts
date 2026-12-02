@@ -1,6 +1,7 @@
 import { BaseAbstractRepository } from '../../common/repositories/base/base.abstract.repository';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { DeleteResult, In, Repository } from 'typeorm';
+import { pushAuditChange } from '../../common/audit-context.storage';
 import { TaskPhase } from './entities/task-phase.entity';
 import { ProjectPhasesRelation } from '../task-project/entities/project-phases-relation.entity';
 
@@ -10,6 +11,33 @@ export class TaskPhaseRepository extends BaseAbstractRepository<TaskPhase>{
     private readonly taskPhaseRepository: Repository<TaskPhase>
     ) {
         super(taskPhaseRepository);
+    }
+
+    /**
+     * Used by BaseAbstractService.delete. repository.delete(id) reaches the
+     * audit subscriber without the row, and a phase can be linked to several
+     * Projects, so the deletion is recorded here with every linked Project's
+     * id (read before the row and its links go).
+     */
+    async deleteOneWithRelations (id: number, entity: TaskPhase): Promise<DeleteResult> {
+        const relations = await this.taskPhaseRepository.manager.find(ProjectPhasesRelation, {
+            select: { projectId: true },
+            where: { phaseId: id },
+            loadEagerRelations: false,
+        });
+        const result = await this.taskPhaseRepository.delete(id);
+        pushAuditChange({
+            entityName: 'TaskPhase',
+            entityId: id,
+            action: 'delete',
+            fields: [
+                { field: 'name', from: entity.name ?? null },
+                ...relations
+                    .filter((relation) => relation.projectId !== null && relation.projectId !== undefined)
+                    .map((relation) => ({ field: 'projectId', from: relation.projectId })),
+            ],
+        });
+        return result;
     }
 
     /**

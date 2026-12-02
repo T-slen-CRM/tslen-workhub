@@ -8,6 +8,8 @@ import { mockedTask } from '../../../shared/task';
 import { Tasks } from '../../../../src/resources/tasks/entities/task.entity';
 import { TaskAttachments } from '../../../../src/resources/tasks/entities/task-attachments.entity';
 import { Users } from '../../../../src/resources/users/entities/users.entity';
+import { TaskPhase } from '../../../../src/resources/task-phase/entities/task-phase.entity';
+import { finalizeAuditChanges, runWithAuditContext } from '../../../../src/common/audit-context.storage';
 
 type Row = Record<string, unknown>;
 
@@ -55,6 +57,12 @@ class FakeEntityManager {
         }
     }
 
+    public readonly deletes: { entity: unknown; id: unknown }[] = [];
+    async delete (entity: unknown, id: unknown): Promise<{ affected: number }> {
+        this.deletes.push({ entity, id });
+        return { affected: 1 };
+    }
+
     async transaction<T> (work: (manager: FakeEntityManager) => Promise<T>): Promise<T> {
         return work(this);
     }
@@ -97,10 +105,61 @@ describe('TaskRepository', () => {
             expect(result[0]).toMatchObject({ title: 'B', orderId: 0, phaseId: 3 });
         });
 
+        // manager.update reaches the audit subscriber without the task's id, so a
+        // card dragged to another phase never showed up in Project Activity or
+        // the task's history. Order-only changes stay out: they are noise.
+        it('records each task that changed phase, with its id and phase names, for the audit log', async () => {
+            const tasks = [
+                { id: 1, title: 'A', orderId: 0, phaseId: 1 },
+                { id: 2, title: 'B', orderId: 1, phaseId: 1 },
+            ];
+            const phases = [{ id: 1, name: 'Todo' }, { id: 3, name: 'Done' }];
+            const { repository: repo } = fakeRepository(new Map<unknown, Row[]>([[Tasks, tasks], [TaskPhase, phases]]));
+
+            const changes = await runWithAuditContext(async () => {
+                await repo.multiReordering([{ id: 2, orderId: 0, phaseId: 3 }, { id: 1, orderId: 1, phaseId: 1 }]);
+                return finalizeAuditChanges();
+            });
+
+            expect(changes).toEqual([{
+                entityName: 'Tasks',
+                entityId: 2,
+                action: 'update',
+                fields: [{ field: 'phaseId', from: 1, fromLabel: 'Todo', to: 3, toLabel: 'Done' }],
+            }]);
+        });
+
         it('returns [] for an empty batch', async () => {
             const { repository: repo } = fakeRepository(new Map());
 
             await expect(repo.multiReordering([])).resolves.toEqual([]);
+        });
+    });
+
+    // repository.delete(id) reaches the audit subscriber without the row, so a
+    // deleted task left no trace in Project Activity or the audit log.
+    describe('deleteOneWithRelations', () => {
+        it('deletes the task by id and records what was deleted for the audit log', async () => {
+            const { repository: repo, manager } = fakeRepository(new Map());
+            const task = { id: 7, title: 'Old', projectId: 3, phaseId: 30, number: 12 } as unknown as Tasks;
+
+            const changes = await runWithAuditContext(async () => {
+                await repo.deleteOneWithRelations(7, task);
+                return finalizeAuditChanges();
+            });
+
+            expect(manager.deletes).toEqual([{ entity: Tasks, id: 7 }]);
+            expect(changes).toEqual([{
+                entityName: 'Tasks',
+                entityId: 7,
+                action: 'delete',
+                fields: [
+                    { field: 'title', from: 'Old' },
+                    { field: 'projectId', from: 3 },
+                    { field: 'phaseId', from: 30 },
+                    { field: 'number', from: 12 },
+                ],
+            }]);
         });
     });
 

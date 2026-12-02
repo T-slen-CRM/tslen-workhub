@@ -238,6 +238,21 @@ describe('AuditLogRepository', () => {
         });
     });
 
+    describe('findDeletedTaskIds', () => {
+        it('reads the ids of the Project\'s tasks deleted since the date from the audit log', async () => {
+            const query = jest.fn(async () => [{ id: '77' }, { id: '78' }]);
+            const repository = new AuditLogRepository({ query } as unknown as Repository<AuditLog>);
+            const since = new Date('2026-11-01T00:00:00.000Z');
+
+            await expect(repository.findDeletedTaskIds(3, since)).resolves.toEqual([77, 78]);
+
+            const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+            expect(sql).toContain("'delete'");
+            expect(sql).toContain("'projectId'");
+            expect(params).toEqual([since, '3']);
+        });
+    });
+
     describe('findProjectActivityRows', () => {
         it('bounds by date and limit and passes the Project\'s ids as strings for the JSONB match', async () => {
             const { qb, calls } = createFakeQueryBuilder([]);
@@ -263,6 +278,16 @@ describe('AuditLogRepository', () => {
             expect(sql).not.toContain('TaskPhase');
             expect(sql).not.toContain("'projectId'");
             expect(sql).toContain("'TaskComment'");
+        });
+
+        it('matches a deleted phase by its recorded projectId', async () => {
+            const { qb, calls } = createFakeQueryBuilder([]);
+            const repository = new AuditLogRepository({ createQueryBuilder: () => qb } as unknown as Repository<AuditLog>);
+
+            await repository.findProjectActivityRows(3, { taskIds: [], commentTaskIds: new Map(), phaseIds: [] }, new Date(), 200);
+
+            const sql = calls.find((c) => c.method === 'andWhere')!.args[0] as string;
+            expect(sql).toContain("(change->>'entityName' = 'TaskPhase' AND (change->>'entityId' = ANY(:phaseIds) OR EXISTS");
         });
 
         it('without taskOnly, also matches phases and moved or deleted tasks', async () => {

@@ -82,6 +82,22 @@ describe('AuditLogWsInterceptor', () => {
         });
     });
 
+    it('picks the task over id-less updates and a TaskKeyAlias recorded before it', (done) => {
+        const { interceptor, enqueue } = build();
+        const client = { user: { id: 7 }, handshake: { address: '9.9.9.9' } };
+        const wrappedHandler: CallHandler = { handle: () => {
+            pushAuditChange({ entityName: 'TaskKeyAlias', entityId: 5, action: 'insert', fields: [{ field: 'number', to: 3 }] });
+            pushAuditChange({ entityName: 'TaskProject', entityId: undefined, action: 'update', fields: [{ field: 'lastTaskNumber' }] });
+            pushAuditChange({ entityName: 'Tasks', entityId: 42, action: 'update', fields: [{ field: 'projectId', from: 1, to: 2 }] });
+            return of(undefined);
+        } };
+
+        interceptor.intercept(buildContext(client), wrappedHandler).subscribe(() => {
+            expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'Tasks', resourceId: '42' }));
+            done();
+        });
+    });
+
     it('records a failure and re-throws the original error unchanged', (done) => {
         const { interceptor, enqueue } = build();
         const client = { user: { id: 7 }, handshake: { address: '9.9.9.9' } };

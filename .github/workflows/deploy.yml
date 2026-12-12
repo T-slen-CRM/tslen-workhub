@@ -84,7 +84,37 @@ jobs:
     # minutes with no output. Healthy deploys take ~1-2 minutes; fail fast
     # instead so a stuck run is visible and can simply be re-run.
     timeout-minutes: 10
+    env:
+      NETBIRD_SETUP_KEY: ${{ secrets.NETBIRD_SETUP_KEY }}
     steps:
+      # Optional: when NETBIRD_SETUP_KEY is set, the runner joins the
+      # NetBird network for this job only, so the server's SSH port can
+      # stay closed to the public internet and DEPLOY_HOST is the
+      # server's NetBird IP. Use a reusable, *ephemeral* setup key whose
+      # auto-assigned group may reach only the server's port 22 - each
+      # run enrolls a new peer, and ephemeral peers are removed ~10
+      # minutes after they go offline. Without the secret, the deploy
+      # connects over plain public SSH, as before.
+      - name: Join NetBird
+        if: env.NETBIRD_SETUP_KEY != ''
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          curl -fsSL https://pkgs.netbird.io/install.sh | sh
+          sudo netbird up --setup-key "$NETBIRD_SETUP_KEY" \
+            --hostname "gha-deploy-${{ github.run_id }}-${{ github.run_attempt }}"
+          # The tunnel comes up asynchronously after `netbird up`
+          # returns - wait for the server's SSH port before going on.
+          for _ in $(seq 1 30); do
+            if nc -z -w 3 "$DEPLOY_HOST" 22; then
+              echo "Server reachable over NetBird"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Server's SSH port not reachable over NetBird after ~60s" >&2
+          sudo netbird status -d || true
+          exit 1
+
       - name: Deploy to production over SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -105,3 +135,7 @@ jobs:
             -o ServerAliveInterval=30 \
             -o ServerAliveCountMax=4 \
             "$DEPLOY_USER@$DEPLOY_HOST" true
+
+      - name: Leave NetBird
+        if: always() && env.NETBIRD_SETUP_KEY != ''
+        run: sudo netbird down || true

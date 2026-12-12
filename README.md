@@ -163,7 +163,15 @@ of the same page, set the public frontend build config: `BACKEND_DOMAIN`
 (required), `API_VERSION`, `APP_PORT`, `IS_DEMO`, `IP_CHECKER_URL`,
 `FTP_DOMAIN`, `LIVEKIT_PUBLIC_URL` - same values as your `.env`, and all
 of them end up readable in the shipped JS bundle anyway, so never put a
-real secret there. If your GHCR package ends up
+real secret there.
+
+To keep the server's SSH port closed to the public internet, put the
+server on a [NetBird](https://netbird.io) network and add a fourth
+secret, `NETBIRD_SETUP_KEY`: a reusable, ephemeral setup key whose
+auto-assigned group (e.g. `ci`) has an access policy allowing only TCP
+22 to the server. The `deploy` job then joins NetBird for the duration
+of the run, and `DEPLOY_HOST` must be the server's NetBird IP instead of
+its public one. Without that secret it deploys over public SSH. If your GHCR package ends up
 private (either by choice, or because your org blocks public packages
 like this one does), authenticate the server to pull it once, as the
 `deploy` user: `docker login ghcr.io -u <your-github-username> -p
